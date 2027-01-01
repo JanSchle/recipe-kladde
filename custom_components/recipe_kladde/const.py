@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "recipe_kladde"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 
 PANEL_URL = "recipe_kladde"
 PANEL_ELEMENT = "recipe-kladde-panel"
@@ -31,6 +31,11 @@ OPT_HANDSCHRIFT = "handschrift"
 OPT_NAME = "name"
 OPT_UEBERSCHRIFT = "ueberschrift"
 STANDARD_NAME = "Kochbuch"
+
+
+def standard_name(sprache: str | None) -> str:
+    """Name in der Seitenleiste, wenn keiner eingestellt ist: Deutsch „Kochbuch“, sonst „Recipe Kladde“."""
+    return STANDARD_NAME if (sprache or "").startswith("de") else "Recipe Kladde"
 
 STATUS = ("eingang", "entwurf", "fertig", "papierkorb")
 HERKUNFT = ("dialog", "claude", "signal", "ki")

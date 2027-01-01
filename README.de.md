@@ -28,8 +28,11 @@ Im Katalog stehen derzeit:
 
 Marken- und Modellnamen dienen nur dazu, die Geräte zu benennen; das Projekt gehört zu keinem Hersteller.
 
-Was fehlt, lässt sich als **eigenes Gerät** anlegen, von Hand in den Einstellungen oder mit der Aktion
-„Eigenes Gerät speichern“ (zum Beispiel durch einen KI-Assistenten, der die Gebrauchsanweisung liest). Weitere
+Jedes Gerät ist ein eigener Eintrag auf der Seite der Integration (**Küchengerät hinzufügen**), aus dem Katalog
+oder von Hand als **eigenes Gerät**. Jeder Eintrag lässt sich neu konfigurieren oder löschen; ein neuer Name wird
+in allen Rezepten nachgezogen. Beim eigenen Gerät erscheinen nur die Felder, die zu seiner Art passen. Auch ein
+KI-Assistent kann Geräte anlegen, mit den Aktionen „Gerät aus dem Katalog hinzufügen“ und „Eigenes Gerät
+speichern“ (zum Beispiel nach dem Lesen der Gebrauchsanweisung). Weitere
 Marken und Modelle sind geplant; Beiträge mit Verweis auf die Gebrauchsanweisung sind willkommen.
 
 ## Funktionen
@@ -64,8 +67,8 @@ Einrichtungsassistenten:
 | **Keine** | Alles von Hand. |
 
 TLS-Verbindungen zur KI bieten zuerst den quantensicheren Schlüsselaustausch X25519MLKEM768 an (ab OpenSSL 3.5)
-und fallen sonst auf klassische Verfahren zurück. Mit der Einstellung *nur PQ* werden Gegenstellen ohne
-X25519MLKEM768 abgewiesen. Unverschlüsseltes HTTP ist nur für Adressen im eigenen Netz erlaubt.
+und fallen sonst auf klassische Verfahren zurück. Mit der Einstellung *Nur quantensicher verbinden* (unter *Erweitert*)
+werden Gegenstellen ohne X25519MLKEM768 abgewiesen. Unverschlüsseltes HTTP ist nur für Adressen im eigenen Netz erlaubt.
 
 ## Installation
 
@@ -93,7 +96,14 @@ Voraussetzung: Home Assistant **2026.11** oder neuer.
 3. **Küchengeräte** aus dem Katalog, jedes mit eigenem Namen; eigene Geräte lassen sich ergänzen.
 4. **Küche**: To-do-Liste zum Einkaufen, Timer-Helfer und Handschrift (alles wahlweise).
 
-Alles lässt sich später unter **Konfigurieren** ändern: Allgemein, KI, Küche, Küchengeräte, Eigene Geräte.
+Danach:
+
+- **Konfigurieren** öffnet ein Menü: *Allgemein und Küche* (Seite, Küche, Rechte), *KI-Anbindung*
+  (Claude-Adresse und *Nur quantensicher verbinden* unter *Erweitert*) und *Speichern und schließen*. Nach jedem Bereich
+  geht es zurück ins Menü; gespeichert wird mit *Speichern und schließen*.
+- **Küchengeräte** sind eigene Einträge auf der Seite der Integration: *Küchengerät hinzufügen*, je Gerät
+  *Neu konfigurieren* und *Löschen*.
+
 Die Daten liegen unter `/config/recipe_kladde` (`recipe_kladde.db`, `bilder/`, `eingang/`, `sicherung/`).
 
 ## Aktionen
@@ -112,9 +122,10 @@ können.
 | `recipe_kladde.gekocht` | eintragen, dass ein Rezept gekocht wurde |
 | `recipe_kladde.in_papierkorb` | Rezept in den Papierkorb legen |
 | `recipe_kladde.auf_einkaufsliste` | Zutaten auf eine To-do-Liste setzen |
-| `recipe_kladde.geraete_katalog` | Gerätevorlagen und eingestellte Geräte auflisten |
-| `recipe_kladde.geraet_vorlage_speichern` | eigene Gerätevorlage speichern |
-| `recipe_kladde.geraet_vorlage_loeschen` | eigene Gerätevorlage löschen |
+| `recipe_kladde.geraete_katalog` | Katalogvorlagen und eingestellte Geräte (mit `id`) auflisten |
+| `recipe_kladde.geraet_hinzufuegen` | Gerät aus dem Katalog hinzufügen (Vorlage, Name, Ebenen, Rührelemente, Aufsätze) |
+| `recipe_kladde.geraet_vorlage_speichern` | eigenes Gerät anlegen oder das gleichnamige ersetzen |
+| `recipe_kladde.geraet_entfernen` | eingestelltes Gerät entfernen; Rezepte behalten den Namen |
 | `recipe_kladde.geraet_umbenennen` | ein Gerät in allen Rezepten ersetzen |
 | `recipe_kladde.ki_auslesen` | Fotos oder PDFs eines Rezepts mit der eingestellten KI lesen |
 | `recipe_kladde.ki_aus_text` | eingefügten Text mit der eingestellten KI zum Entwurf machen |

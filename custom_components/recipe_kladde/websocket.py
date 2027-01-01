@@ -9,7 +9,9 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN, OPT_NAME, OPT_UEBERSCHRIFT, STANDARD_NAME, VERSION, einstellungen
+from homeassistant.helpers import entity_registry as er
+
+from .const import DOMAIN, OPT_NAME, OPT_UEBERSCHRIFT, VERSION, einstellungen, standard_name
 from .pruefen import RezeptFehler
 
 
@@ -49,8 +51,10 @@ async def ws_status(hass, connection, msg, kb) -> dict:
     info = await kb.ordner_info()
     return {
         "version": VERSION,
-        "name": kb.optionen.get(OPT_NAME) or STANDARD_NAME,
-        "ueberschrift": kb.optionen.get(OPT_UEBERSCHRIFT) or kb.optionen.get(OPT_NAME) or STANDARD_NAME,
+        "name": kb.optionen.get(OPT_NAME) or standard_name(hass.config.language),
+        "ueberschrift": kb.optionen.get(OPT_UEBERSCHRIFT) or kb.optionen.get(OPT_NAME) or standard_name(hass.config.language),
+        "kueche_sensor": er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{kb.entry.entry_id}_kueche") if kb.entry else None,
         "benutzer": user.name if user else None,
         "admin": bool(user and user.is_admin),
         "darf_bearbeiten": kb.darf_bearbeiten(user),

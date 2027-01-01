@@ -29,8 +29,11 @@ The catalog currently contains:
 Mode and attachment names in the catalog are German for now, as printed in the German user manuals. Brand and
 model names are used only to identify the appliances; this project is not affiliated with any manufacturer.
 
-Anything missing can be added as a **custom appliance**, by hand in the settings or through the
-`save custom appliance` action (for example by an AI assistant reading the user manual). More brands and models
+Each appliance is its own entry on the integration page (**Add kitchen appliance**), taken from the catalog or
+entered by hand as a **custom appliance**. Each entry can be reconfigured or deleted; a new name is updated in all
+recipes. For a custom appliance only the fields that fit its type are shown. An AI assistant can add appliances
+too, with the actions *Add appliance from catalog* and *Save custom appliance* (for example after reading the
+user manual). More brands and models
 are planned; contributions with a reference to the user manual are welcome.
 
 ## Features
@@ -63,7 +66,8 @@ draft with your appliances, operating modes and levels in seconds. Choose one in
 | **None** | Everything by hand. |
 
 TLS connections to the AI offer the post-quantum key exchange X25519MLKEM768 first (OpenSSL 3.5 or newer)
-and fall back to classic key exchange otherwise. The setting *PQ only* rejects servers without it. Plain HTTP is
+and fall back to classic key exchange otherwise. The setting *Quantum-safe connections only* (under *Advanced*) rejects
+servers without it. Plain HTTP is
 only accepted for addresses in your own network.
 
 ## Installation
@@ -92,8 +96,15 @@ Requires Home Assistant **2026.11** or newer.
 3. **Kitchen appliances** from the catalog, each with its own name; custom appliances can be added.
 4. **Kitchen**: to-do list for shopping, timer helper and handwriting (all optional).
 
-Everything can be changed later under **Configure**: General, AI, Kitchen, Kitchen appliances, Custom
-appliances. Data is stored in `/config/recipe_kladde` (`recipe_kladde.db`, `bilder/`, `eingang/`,
+Afterwards:
+
+- **Configure** opens a menu: *General and kitchen* (page, kitchen, permissions), *AI connection* (address of
+  the Claude API and *Quantum-safe connections only* under *Advanced*) and *Save and close*. After each area you return to the
+  menu; changes are saved with *Save and close*.
+- **Kitchen appliances** are entries of their own on the integration page: *Add kitchen appliance*, and per
+  appliance *Reconfigure* and *Delete*.
+
+Data is stored in `/config/recipe_kladde` (`recipe_kladde.db`, `bilder/`, `eingang/`,
 `sicherung/`).
 
 ## Actions
@@ -111,9 +122,10 @@ All actions return response data, so scripts and AI assistants can use the resul
 | `recipe_kladde.gekocht` | Record that a recipe was cooked |
 | `recipe_kladde.in_papierkorb` | Move a recipe to the trash |
 | `recipe_kladde.auf_einkaufsliste` | Add ingredients to a to-do list |
-| `recipe_kladde.geraete_katalog` | List appliance templates and configured appliances |
-| `recipe_kladde.geraet_vorlage_speichern` | Save a custom appliance template |
-| `recipe_kladde.geraet_vorlage_loeschen` | Delete a custom appliance template |
+| `recipe_kladde.geraete_katalog` | List catalog templates and configured appliances (with `id`) |
+| `recipe_kladde.geraet_hinzufuegen` | Add an appliance from the catalog (template, name, racks, mixing tools, attachments) |
+| `recipe_kladde.geraet_vorlage_speichern` | Create a custom appliance, or replace the one with the same name |
+| `recipe_kladde.geraet_entfernen` | Remove a configured appliance; recipes keep the name |
 | `recipe_kladde.geraet_umbenennen` | Replace an appliance in all recipes |
 | `recipe_kladde.ki_auslesen` | Read a recipe's photos or PDFs with the configured AI |
 | `recipe_kladde.ki_aus_text` | Turn pasted text into a draft with the configured AI |

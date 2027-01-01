@@ -43,7 +43,9 @@ bei Herstellervorlagen aus der Anleitung; `null`, wo sie keinen nennt). Die Seit
 vor, wenn noch keine eingetragen ist, und warnt (ohne zu sperren), wenn eine Temperatur außerhalb des Bereichs liegt.
 
 Regeln (Server prüft, Seite prüft vorher im Dialog):
-- Geräte: nur die in den Optionen eingestellten (Name wie dort). Katalog der Vorlagen: `geraete.py`.
+- Geräte: nur die eingestellten, je Gerät ein Unter-Eintrag „geraet“ des Kochbuch-Eintrags (Name = Titel). Daten:
+  `{vorlage, name, ebenen?, ruehrelemente?, aufsaetze?}`, bei eigenen Geräten `vorlage: "eigen"` und die Vorlage unter
+  `geraet`. Katalog der Vorlagen: `geraete.py`. Ein neuer Name über „Neu konfigurieren“ wird in allen Rezepten nachgezogen.
 - Schritt mit einem Gerät der Art `ofen` oder `dampf`: `betriebsart` Pflicht.
 - Schritt mit einem Gerät der Art `kuechenmaschine`: `ruehrelement` oder `aufsatz` Pflicht.
 - Gerät der Art `kochfeld` (z. B. BORA Flächeninduktion, Tepan): `zone` und `stufe` aus der Vorlage, wahlweise
@@ -139,9 +141,10 @@ Alle mit Rückgabedaten. Bilder kommen vorher per `scp` nach `/config/recipe_kla
 | `recipe_kladde.foto_ablegen` | `bild_dateien` (Liste von Dateinamen im Eingang), `titel?`, `herkunft?` | `{id, link}` |
 | `recipe_kladde.gekocht` | `id`, `bewertung?` | `{anzahl, zuletzt}` |
 | `recipe_kladde.in_papierkorb` | `rezept_id` | `{rezept_id}` |
-| `recipe_kladde.geraete_katalog` | – | `{vorlagen: [{schluessel, titel, art, eigen}], eingestellt: [Gerät]}` |
-| `recipe_kladde.geraet_vorlage_speichern` | `vorlage` (name, art, betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle), `aktivieren?` (Standard true) | `{schluessel, name, aktiv}`; eigene Vorlage „eigen_…“ in den Optionen, z. B. per MCP aus einer Gebrauchsanweisung |
-| `recipe_kladde.geraet_vorlage_loeschen` | `schluessel` | `{geloescht}`; nimmt das Gerät auch aus den Einstellungen |
+| `recipe_kladde.geraete_katalog` | – | `{vorlagen: [{schluessel, titel, art}], eingestellt: [Gerät mit id]}` |
+| `recipe_kladde.geraet_hinzufuegen` | `vorlage` (Schlüssel aus dem Katalog), `name?`, `ebenen?`, `ruehrelemente?`, `aufsaetze?` | `{id, name}`; neuer Unter-Eintrag „geraet“ |
+| `recipe_kladde.geraet_vorlage_speichern` | `vorlage` (name, art, betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle) | `{id, name, ersetzt}`; eigenes Gerät als Unter-Eintrag, gleicher Name ersetzt es, z. B. per MCP aus einer Gebrauchsanweisung |
+| `recipe_kladde.geraet_entfernen` | `name` (oder Unter-Eintrags-ID) | `{entfernt}`; Rezepte behalten den Namen |
 | `recipe_kladde.ki_auslesen` | `id` | `{id, titel, hinweise_offen, link}` (wie `recipe_kladde/ki_auslesen`) |
 | `recipe_kladde.ki_aus_text` | `text` | `{id, titel, hinweise_offen, link}` |
 | `recipe_kladde.geraet_umbenennen` | `alt`, `neu` (eingestelltes Gerät), `probe?` | `{alt, neu, probe, anzahl, rezepte: [{id, titel}]}`; ändert Schritte und Geräteliste aller Rezepte, jedes mit normaler Prüfung |

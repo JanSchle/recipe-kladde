@@ -2737,7 +2737,8 @@ class KochbuchPanel extends HTMLElement {
   }
 
   _timerBezeichnung() {
-    const s = this._hass && this._hass.states ? this._hass.states["sensor.recipe_kladde_kuche"] : null;
+    const id = (this._status && this._status.kueche_sensor) || "sensor.recipe_kladde_kuche";
+    const s = this._hass && this._hass.states ? this._hass.states[id] : null;
     return (s && s.attributes && s.attributes.timer_bezeichnung) || "Kochbuch-Timer";
   }
 

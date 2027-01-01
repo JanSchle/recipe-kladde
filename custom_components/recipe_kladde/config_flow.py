@@ -51,7 +51,7 @@ from .const import (
     OPT_NUR_LESEN,
     OPT_TIMER,
     OPT_UEBERSCHRIFT,
-    STANDARD_NAME,
+    standard_name,
 )
 from .geraete import ARTEN, EIGEN, STANDARD, SUBENTRY_TYP, VORLAGEN, VorlagenFehler, vorlage_pruefen
 
@@ -282,14 +282,14 @@ class KochbuchConfigFlow(_KiSchritte, ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._allgemein = {
-                OPT_NAME: ((user_input.get(OPT_NAME) or "").strip() or STANDARD_NAME)[:40],
+                OPT_NAME: ((user_input.get(OPT_NAME) or "").strip() or standard_name(self.hass.config.language))[:40],
                 OPT_UEBERSCHRIFT: (user_input.get(OPT_UEBERSCHRIFT) or "").strip()[:80],
             }
             return await self.async_step_ki()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({
-                vol.Required(OPT_NAME, default=STANDARD_NAME): str,
+                vol.Required(OPT_NAME, default=standard_name(self.hass.config.language)): str,
                 vol.Optional(OPT_UEBERSCHRIFT): str,
             }),
         )
@@ -415,7 +415,7 @@ class KochbuchOptionsFlow(_KiSchritte, OptionsFlow):
             seite = user_input.get("seite") or {}
             rechte = user_input.get("rechte") or {}
             kueche = user_input.get("kueche") or {}
-            name = (seite.get(OPT_NAME) or "").strip() or STANDARD_NAME
+            name = (seite.get(OPT_NAME) or "").strip() or standard_name(self.hass.config.language)
             self._optionen.update({
                 OPT_NAME: name[:40],
                 OPT_UEBERSCHRIFT: (seite.get(OPT_UEBERSCHRIFT) or "").strip()[:80],
@@ -435,7 +435,7 @@ class KochbuchOptionsFlow(_KiSchritte, OptionsFlow):
             step_id="allgemein",
             data_schema=vol.Schema({
                 vol.Required("seite"): data_entry_flow.section(vol.Schema({
-                    vol.Required(OPT_NAME, default=opt.get(OPT_NAME, STANDARD_NAME)): str,
+                    vol.Required(OPT_NAME, default=opt.get(OPT_NAME, standard_name(self.hass.config.language))): str,
                     vol.Optional(OPT_UEBERSCHRIFT, description={"suggested_value": opt.get(OPT_UEBERSCHRIFT, "")}): str,
                     vol.Optional(
                         OPT_HANDSCHRIFT, description={"suggested_value": _namen_text(opt.get(OPT_HANDSCHRIFT, []))}
