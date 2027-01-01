@@ -22,12 +22,22 @@
         "data": {
           "url": "API address",
           "schluessel": "API key",
-          "modell": "Model",
-          "nur_pq": "Quantum-safe connections only"
+          "modell": "Model"
         },
         "data_description": {
-          "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise.",
           "modell": "For Claude leave empty = claude-sonnet-5-6."
+        },
+        "sections": {
+          "erweitert": {
+            "name": "Advanced",
+            "data": {
+              "url": "Claude API address",
+              "nur_pq": "Quantum-safe connections only"
+            },
+            "data_description": {
+              "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise."
+            }
+          }
         }
       },
       "geraete": {
@@ -86,25 +96,49 @@
     "step": {
       "init": {
         "title": "Recipe Kladde: settings",
+        "description": "Choose an area. After each area you come back here; changes are saved with “Save and close”.\n\nChanged, not yet saved: {offen}\n\nKitchen appliances are separate entries on the integration page (button “Add kitchen appliance”, per appliance “Reconfigure” or “Delete”).",
         "menu_options": {
-          "allgemein": "General: name, permissions, handwriting",
+          "allgemein": "General and kitchen",
           "ki": "AI connection",
-          "kueche": "Kitchen: shopping list and timer",
-          "geraete": "Kitchen appliances from the catalog",
-          "eigene": "Add or delete custom appliances"
+          "speichern": "Save and close"
+        },
+        "menu_option_descriptions": {
+          "allgemein": "Name and heading, handwriting of notes, shopping list and timer, read-only users",
+          "ki": "MCP, Claude, OpenAI or local AI for photos and texts",
+          "speichern": "Applies all changes made in this dialog"
         }
       },
       "allgemein": {
-        "title": "General",
-        "description": "Name in the sidebar and heading of the page (empty = same as the name). Users listed under “Read only” can read recipes, mark them as cooked, use cooking mode and add ingredients to the shopping list (e.g. a wall tablet). Everyone else can create and edit recipes.",
-        "data": {
-          "name": "Name in the sidebar",
-          "ueberschrift": "Page heading",
-          "nur_lesen": "Read only",
-          "handschrift": "Notes in handwriting by"
-        },
-        "data_description": {
-          "handschrift": "Names separated by commas. Notes by these people use the main handwriting, notes by others the second one. Empty = everyone uses the main handwriting."
+        "title": "General and kitchen",
+        "description": "Changes apply after “Save and close” in the menu.",
+        "sections": {
+          "seite": {
+            "name": "Page",
+            "data": {
+              "name": "Name in the sidebar",
+              "ueberschrift": "Page heading",
+              "handschrift": "Notes in handwriting by"
+            },
+            "data_description": {
+              "ueberschrift": "Empty = same as the name.",
+              "handschrift": "Names separated by commas. Notes by these people use the main handwriting, notes by others the second one. Empty = everyone uses the main handwriting."
+            }
+          },
+          "kueche": {
+            "name": "Kitchen",
+            "description": "Both optional. Without a timer, cooking mode shows no timer buttons; without a shopping list you pick the list in the dialog.",
+            "data": {
+              "einkaufsliste": "Shopping list (to-do list)",
+              "timer": "Timer helper for cooking mode"
+            }
+          },
+          "rechte": {
+            "name": "Permissions",
+            "description": "Users listed here can only read, mark recipes as cooked, cook and add ingredients to the shopping list (e.g. a wall tablet). Everyone else can create and edit recipes.",
+            "data": {
+              "nur_lesen": "Read only"
+            }
+          }
         }
       },
       "ki": {
@@ -120,61 +154,22 @@
         "data": {
           "url": "API address",
           "schluessel": "API key",
-          "modell": "Model",
-          "nur_pq": "Quantum-safe connections only"
+          "modell": "Model"
         },
         "data_description": {
-          "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise.",
           "modell": "For Claude leave empty = claude-sonnet-5-6."
-        }
-      },
-      "kueche": {
-        "title": "Kitchen",
-        "description": "Both are optional. Without a timer, cooking mode shows no timer buttons; without a shopping list you pick the list in the dialog.",
-        "data": {
-          "einkaufsliste": "Shopping list (to-do list)",
-          "timer": "Timer helper for cooking mode"
-        }
-      },
-      "geraete": {
-        "title": "Kitchen appliances",
-        "description": "Choose the appliances in your kitchen. The next step asks for the name and accessories of each. Recipe steps refer to an appliance by its name: if you rename one, update existing recipes (service “Rename appliance”).",
-        "data": {
-          "vorlagen": "Appliances from the catalog",
-          "eigenes": "Also add a custom appliance by hand"
-        }
-      },
-      "geraet": {
-        "title": "{geraet}",
-        "description": "The name used for this appliance in recipes, and which accessories you have.",
-        "data": {
-          "name": "Name",
-          "ebenen": "Oven racks",
-          "ruehrelemente": "Mixing tools",
-          "aufsaetze": "Attachments"
-        }
-      },
-      "eigenes_geraet": {
-        "title": "Custom appliance",
-        "description": "An appliance that is not in the catalog. Modes (oven, steam oven) one per line as “Name; suggested °C; minimum; maximum”, e.g. “Fan; 160; 50; 250”. Zones, levels, mixing tools and attachments separated by commas. Alternatively an AI assistant can add appliances via MCP (service “Save custom appliance”), for example from the user manual.",
-        "data": {
-          "name": "Name",
-          "art": "Type",
-          "betriebsarten": "Modes",
-          "ebenen": "Oven racks",
-          "zonen": "Zones",
-          "stufen": "Levels",
-          "ruehrelemente": "Mixing tools",
-          "aufsaetze": "Attachments",
-          "weiteres": "Add another appliance afterwards"
-        }
-      },
-      "eigene": {
-        "title": "Custom appliances",
-        "description": "Delete custom appliances or add a new one by hand. Via MCP use the service “Save custom appliance”.",
-        "data": {
-          "loeschen": "Delete",
-          "neu": "Add a new appliance"
+        },
+        "sections": {
+          "erweitert": {
+            "name": "Advanced",
+            "data": {
+              "url": "Claude API address",
+              "nur_pq": "Quantum-safe connections only"
+            },
+            "data_description": {
+              "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise."
+            }
+          }
         }
       }
     },
@@ -183,6 +178,57 @@
       "verbindung": "Connection to the AI failed: {fehler}",
       "modell_fehlt": "Please enter a model.",
       "vorlage": "{fehler}"
+    }
+  },
+  "config_subentries": {
+    "geraet": {
+      "initiate_flow": {
+        "user": "Add kitchen appliance"
+      },
+      "entry_type": "Kitchen appliance",
+      "step": {
+        "user": {
+          "title": "Add kitchen appliance",
+          "description": "Choose an appliance from the catalog or add a custom one by hand. An AI assistant can also add appliances via MCP (services “Add appliance from catalog” and “Save custom appliance”).",
+          "data": {
+            "vorlage": "Appliance"
+          }
+        },
+        "details": {
+          "title": "{geraet}",
+          "description": "The name used for this appliance in recipes, and which accessories you have. A new name is updated in all recipes.",
+          "data": {
+            "name": "Name",
+            "ebenen": "Oven racks",
+            "ruehrelemente": "Mixing tools",
+            "aufsaetze": "Attachments"
+          }
+        },
+        "eigen": {
+          "title": "Custom appliance",
+          "description": "An appliance that is not in the catalog. Modes (oven, steam oven) one per line as “Name; suggested °C; minimum; maximum”, e.g. “Fan; 160; 50; 250”. Zones, levels, mixing tools and attachments separated by commas. Alternatively an AI assistant can add appliances via MCP (service “Save custom appliance”), for example from the user manual.",
+          "data": {
+            "name": "Name",
+            "art": "Type",
+            "betriebsarten": "Modes",
+            "ebenen": "Oven racks",
+            "zonen": "Zones",
+            "stufen": "Levels",
+            "ruehrelemente": "Mixing tools",
+            "aufsaetze": "Attachments"
+          }
+        }
+      },
+      "error": {
+        "name_doppelt": "Another appliance already has this name.",
+        "verbindung": "Connection to the AI failed: {fehler}",
+        "modell_fehlt": "Please enter a model.",
+        "vorlage": "{fehler}"
+      },
+      "abort": {
+        "reconfigure_successful": "Appliance saved.",
+        "vorlage_unbekannt": "This appliance's template no longer exists. Please delete it and add it again."
+      }
     }
   },
   "selector": {
@@ -201,6 +247,21 @@
         "kuechenmaschine": "Stand mixer",
         "kochfeld": "Hob",
         "herd": "Stove without levels"
+      }
+    },
+    "vorlage": {
+      "options": {
+        "backofen": "Oven (generic)",
+        "miele_do6860": "Miele Dialog oven DO 6860",
+        "dampfgarer": "Steam oven (generic)",
+        "miele_dg7x40": "Miele steam oven DG 7140 / DG 7240 / DG 6600",
+        "kuechenmaschine": "Stand mixer (generic)",
+        "kenwood_cooking_chef_xl": "Kenwood Cooking Chef XL",
+        "herd": "Stove (no levels)",
+        "kochfeld": "Induction hob (generic)",
+        "bora_pkfi11": "BORA Professional 2.0 surface induction PKFI11",
+        "bora_pkt11": "BORA Professional 2.0 Tepan grill PKT11",
+        "eigen": "✎ Custom appliance by hand"
       }
     }
   },
@@ -223,7 +284,7 @@
         },
         "bild_dateien": {
           "name": "Images",
-          "description": "List of {datei, art} with files in the inbox; art: gericht, zeichnung, schritt, original."
+          "description": "List of (datei, art) with files in the inbox; art: gericht, zeichnung, schritt, original."
         }
       }
     },
@@ -335,7 +396,7 @@
     },
     "import_dateien": {
       "name": "Import recipes",
-      "description": "Creates recipes from JSON files in the inbox (each {rezept, status, bild_dateien}); images lie next to them. Recipes whose source address already exists are skipped.",
+      "description": "Creates recipes from JSON files in the inbox (each (rezept, status, bild_dateien)); images lie next to them. Recipes whose source address already exists are skipped.",
       "fields": {
         "dateien": {
           "name": "Files",
@@ -397,7 +458,7 @@
       "fields": {
         "vorlage": {
           "name": "Template",
-          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
+          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [(name, vorschlag_c, min_c, max_c)], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
         }
       }
     },

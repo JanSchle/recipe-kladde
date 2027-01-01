@@ -312,7 +312,8 @@ class KochbuchConfigFlow(_KiSchritte, ConfigFlow, domain=DOMAIN):
             step_id="geraete",
             data_schema=vol.Schema({
                 vol.Optional("vorlagen", default=[g["vorlage"] for g in STANDARD]):
-                    SelectSelector(SelectSelectorConfig(options=_katalog_optionen(False), multiple=True)),
+                    SelectSelector(SelectSelectorConfig(options=_katalog_optionen(False), multiple=True,
+                                                        translation_key="vorlage")),
                 vol.Optional("eigenes", default=False): BooleanSelector(),
             }),
         )
@@ -487,7 +488,9 @@ class GeraetSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({
-                vol.Required("vorlage"): SelectSelector(SelectSelectorConfig(options=_katalog_optionen(True))),
+                vol.Required("vorlage"): SelectSelector(
+                    SelectSelectorConfig(options=_katalog_optionen(True), translation_key="vorlage")
+                ),
             }),
         )
 

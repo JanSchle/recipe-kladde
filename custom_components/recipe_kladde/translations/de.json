@@ -22,12 +22,22 @@
         "data": {
           "url": "Adresse der Schnittstelle",
           "schluessel": "API-Schlüssel",
-          "modell": "Modell",
-          "nur_pq": "Nur quantensicher verbinden"
+          "modell": "Modell"
         },
         "data_description": {
-          "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch.",
           "modell": "Für Claude leer lassen = claude-sonnet-5-6."
+        },
+        "sections": {
+          "erweitert": {
+            "name": "Erweitert",
+            "data": {
+              "url": "Adresse der Claude-API",
+              "nur_pq": "Nur quantensicher verbinden"
+            },
+            "data_description": {
+              "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch."
+            }
+          }
         }
       },
       "geraete": {
@@ -86,25 +96,49 @@
     "step": {
       "init": {
         "title": "Kochbuch: Einstellungen",
+        "description": "Wähle einen Bereich. Nach jedem Bereich kommst du hierher zurück; gespeichert wird erst mit „Speichern und schließen“.\n\nGeändert, noch nicht gespeichert: {offen}\n\nKüchengeräte stehen als eigene Einträge auf der Seite der Integration (Knopf „Küchengerät hinzufügen“, je Gerät „Neu konfigurieren“ oder „Löschen“).",
         "menu_options": {
-          "allgemein": "Allgemein: Name, Rechte, Handschrift",
+          "allgemein": "Allgemein und Küche",
           "ki": "KI-Anbindung",
-          "kueche": "Küche: Einkaufsliste und Timer",
-          "geraete": "Küchengeräte aus dem Katalog",
-          "eigene": "Eigene Geräte anlegen oder löschen"
+          "speichern": "Speichern und schließen"
+        },
+        "menu_option_descriptions": {
+          "allgemein": "Name und Überschrift, Handschrift der Notizen, Einkaufsliste und Timer, Nur-Lese-Konten",
+          "ki": "MCP, Claude, OpenAI oder lokale KI für Fotos und Texte",
+          "speichern": "Übernimmt alle Änderungen dieses Dialogs"
         }
       },
       "allgemein": {
-        "title": "Allgemein",
-        "description": "Name in der Seitenleiste und Überschrift der Seite (leer = wie der Name). Wer bei „Nur lesen“ steht, darf das Kochbuch nur lesen, „gekocht“ markieren, kochen und Zutaten auf die Einkaufsliste setzen (z. B. ein Wandtablet). Alle anderen Personen dürfen Rezepte anlegen und bearbeiten.",
-        "data": {
-          "name": "Name in der Seitenleiste",
-          "ueberschrift": "Überschrift der Seite",
-          "nur_lesen": "Nur lesen",
-          "handschrift": "Notizen in Handschrift von"
-        },
-        "data_description": {
-          "handschrift": "Namen mit Komma getrennt. Notizen dieser Personen erscheinen in der Haupt-Handschrift, die anderer in der zweiten. Leer = alle in der Haupt-Handschrift."
+        "title": "Allgemein und Küche",
+        "description": "Änderungen gelten erst nach „Speichern und schließen“ im Menü.",
+        "sections": {
+          "seite": {
+            "name": "Seite",
+            "data": {
+              "name": "Name in der Seitenleiste",
+              "ueberschrift": "Überschrift der Seite",
+              "handschrift": "Notizen in Handschrift von"
+            },
+            "data_description": {
+              "ueberschrift": "Leer = wie der Name.",
+              "handschrift": "Namen mit Komma getrennt. Notizen dieser Personen erscheinen in der Haupt-Handschrift, die anderer in der zweiten. Leer = alle in der Haupt-Handschrift."
+            }
+          },
+          "kueche": {
+            "name": "Küche",
+            "description": "Beides freiwillig. Ohne Timer zeigt der Kochmodus keine Timer-Knöpfe; ohne Einkaufsliste wählt man die Liste im Dialog.",
+            "data": {
+              "einkaufsliste": "Einkaufsliste (To-do-Liste)",
+              "timer": "Timer-Helfer für den Kochmodus"
+            }
+          },
+          "rechte": {
+            "name": "Rechte",
+            "description": "Wer hier steht, darf nur lesen, „gekocht“ markieren, kochen und Zutaten auf die Einkaufsliste setzen (z. B. ein Wandtablet). Alle anderen dürfen Rezepte anlegen und bearbeiten.",
+            "data": {
+              "nur_lesen": "Nur lesen"
+            }
+          }
         }
       },
       "ki": {
@@ -120,61 +154,22 @@
         "data": {
           "url": "Adresse der Schnittstelle",
           "schluessel": "API-Schlüssel",
-          "modell": "Modell",
-          "nur_pq": "Nur quantensicher verbinden"
+          "modell": "Modell"
         },
         "data_description": {
-          "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch.",
           "modell": "Für Claude leer lassen = claude-sonnet-5-6."
-        }
-      },
-      "kueche": {
-        "title": "Küche",
-        "description": "Beide Angaben sind freiwillig. Ohne Timer zeigt der Kochmodus keine Timer-Knöpfe; ohne Einkaufsliste wählt man die Liste im Dialog.",
-        "data": {
-          "einkaufsliste": "Einkaufsliste (To-do-Liste)",
-          "timer": "Timer-Helfer für den Kochmodus"
-        }
-      },
-      "geraete": {
-        "title": "Küchengeräte",
-        "description": "Wähle die Geräte, die es in deiner Küche gibt. Für jedes Gerät fragt der nächste Schritt nach Namen und Zubehör. Rezeptschritte verweisen auf den Namen des Geräts: Wer einen Namen ändert, sollte vorhandene Rezepte anpassen (Dienst „Gerät umbenennen“).",
-        "data": {
-          "vorlagen": "Geräte aus dem Katalog",
-          "eigenes": "Zusätzlich ein eigenes Gerät von Hand anlegen"
-        }
-      },
-      "geraet": {
-        "title": "{geraet}",
-        "description": "Name, unter dem das Gerät in den Rezepten steht, und was du dazu hast.",
-        "data": {
-          "name": "Name",
-          "ebenen": "Einschubebenen",
-          "ruehrelemente": "Rührelemente",
-          "aufsaetze": "Aufsätze"
-        }
-      },
-      "eigenes_geraet": {
-        "title": "Eigenes Gerät",
-        "description": "Ein Gerät, das nicht im Katalog steht. Betriebsarten (Backofen, Dampfgarer) je Zeile als „Name; Vorschlag °C; Minimum; Maximum“, z. B. „Umluft; 160; 50; 250“. Zonen, Stufen, Rührelemente und Aufsätze mit Komma getrennt. Alternativ legt ein KI-Assistent Geräte per MCP an (Dienst „Eigenes Gerät speichern“), etwa aus der Gebrauchsanweisung.",
-        "data": {
-          "name": "Name",
-          "art": "Art",
-          "betriebsarten": "Betriebsarten",
-          "ebenen": "Einschubebenen",
-          "zonen": "Zonen",
-          "stufen": "Stufen",
-          "ruehrelemente": "Rührelemente",
-          "aufsaetze": "Aufsätze",
-          "weiteres": "Danach noch ein Gerät anlegen"
-        }
-      },
-      "eigene": {
-        "title": "Eigene Geräte",
-        "description": "Eigene Geräte löschen oder ein neues von Hand anlegen. Per MCP geht das auch mit dem Dienst „Eigenes Gerät speichern“.",
-        "data": {
-          "loeschen": "Löschen",
-          "neu": "Neues Gerät anlegen"
+        },
+        "sections": {
+          "erweitert": {
+            "name": "Erweitert",
+            "data": {
+              "url": "Adresse der Claude-API",
+              "nur_pq": "Nur quantensicher verbinden"
+            },
+            "data_description": {
+              "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch."
+            }
+          }
         }
       }
     },
@@ -183,6 +178,57 @@
       "verbindung": "Verbindung zur KI fehlgeschlagen: {fehler}",
       "modell_fehlt": "Bitte ein Modell angeben.",
       "vorlage": "{fehler}"
+    }
+  },
+  "config_subentries": {
+    "geraet": {
+      "initiate_flow": {
+        "user": "Küchengerät hinzufügen"
+      },
+      "entry_type": "Küchengerät",
+      "step": {
+        "user": {
+          "title": "Küchengerät hinzufügen",
+          "description": "Wähle ein Gerät aus dem Katalog oder lege ein eigenes von Hand an. Ein KI-Assistent kann Geräte auch per MCP anlegen (Dienste „Gerät aus dem Katalog hinzufügen“ und „Eigenes Gerät speichern“).",
+          "data": {
+            "vorlage": "Gerät"
+          }
+        },
+        "details": {
+          "title": "{geraet}",
+          "description": "Name, unter dem das Gerät in den Rezepten steht, und was du dazu hast. Ein neuer Name wird in allen Rezepten nachgezogen.",
+          "data": {
+            "name": "Name",
+            "ebenen": "Einschubebenen",
+            "ruehrelemente": "Rührelemente",
+            "aufsaetze": "Aufsätze"
+          }
+        },
+        "eigen": {
+          "title": "Eigenes Gerät",
+          "description": "Ein Gerät, das nicht im Katalog steht. Betriebsarten (Backofen, Dampfgarer) je Zeile als „Name; Vorschlag °C; Minimum; Maximum“, z. B. „Umluft; 160; 50; 250“. Zonen, Stufen, Rührelemente und Aufsätze mit Komma getrennt. Alternativ legt ein KI-Assistent Geräte per MCP an (Dienst „Eigenes Gerät speichern“), etwa aus der Gebrauchsanweisung.",
+          "data": {
+            "name": "Name",
+            "art": "Art",
+            "betriebsarten": "Betriebsarten",
+            "ebenen": "Einschubebenen",
+            "zonen": "Zonen",
+            "stufen": "Stufen",
+            "ruehrelemente": "Rührelemente",
+            "aufsaetze": "Aufsätze"
+          }
+        }
+      },
+      "error": {
+        "name_doppelt": "Diesen Namen hat schon ein anderes Gerät.",
+        "verbindung": "Verbindung zur KI fehlgeschlagen: {fehler}",
+        "modell_fehlt": "Bitte ein Modell angeben.",
+        "vorlage": "{fehler}"
+      },
+      "abort": {
+        "reconfigure_successful": "Gerät gespeichert.",
+        "vorlage_unbekannt": "Die Vorlage dieses Geräts gibt es nicht mehr. Bitte löschen und neu anlegen."
+      }
     }
   },
   "selector": {
@@ -201,6 +247,21 @@
         "kuechenmaschine": "Küchenmaschine",
         "kochfeld": "Kochfeld",
         "herd": "Herd ohne Stufen"
+      }
+    },
+    "vorlage": {
+      "options": {
+        "backofen": "Backofen (allgemein)",
+        "miele_do6860": "Miele Dialoggarer DO 6860",
+        "dampfgarer": "Dampfgarer (allgemein)",
+        "miele_dg7x40": "Miele Dampfgarer DG 7140 / DG 7240 / DG 6600",
+        "kuechenmaschine": "Küchenmaschine (allgemein)",
+        "kenwood_cooking_chef_xl": "Kenwood Cooking Chef XL",
+        "herd": "Herd (ohne Stufen)",
+        "kochfeld": "Induktionskochfeld (allgemein)",
+        "bora_pkfi11": "BORA Professional 2.0 Flächeninduktion PKFI11",
+        "bora_pkt11": "BORA Professional 2.0 Tepan-Edelstahlgrill PKT11",
+        "eigen": "✎ Eigenes Gerät von Hand"
       }
     }
   },
@@ -223,7 +284,7 @@
         },
         "bild_dateien": {
           "name": "Bilder",
-          "description": "Liste aus {datei, art} mit Dateien im Eingang; art: gericht, zeichnung, schritt, original."
+          "description": "Liste aus (datei, art) mit Dateien im Eingang; art: gericht, zeichnung, schritt, original."
         }
       }
     },
@@ -335,7 +396,7 @@
     },
     "import_dateien": {
       "name": "Rezepte importieren",
-      "description": "Legt Rezepte aus JSON-Dateien im Eingang an (je Datei {rezept, status, bild_dateien}); Bilder liegen daneben. Schon vorhandene Quellen (gleiche Adresse) werden übersprungen.",
+      "description": "Legt Rezepte aus JSON-Dateien im Eingang an (je Datei (rezept, status, bild_dateien)); Bilder liegen daneben. Schon vorhandene Quellen (gleiche Adresse) werden übersprungen.",
       "fields": {
         "dateien": {
           "name": "Dateien",
@@ -397,7 +458,7 @@
       "fields": {
         "vorlage": {
           "name": "Vorlage",
-          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
+          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [(name, vorschlag_c, min_c, max_c)], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
         }
       }
     },
