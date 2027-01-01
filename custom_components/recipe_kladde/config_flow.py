@@ -53,7 +53,8 @@ from .const import (
     OPT_UEBERSCHRIFT,
     standard_name,
 )
-from .geraete import ARTEN, EIGEN, STANDARD, SUBENTRY_TYP, VORLAGEN, VorlagenFehler, vorlage_pruefen
+from .geraete import (ARTEN, EIGEN, STANDARD, SUBENTRY_TYP, VORLAGEN, VorlagenFehler, sprache_von, vorlage_pruefen,
+                      vorlagen_fuer)
 
 TITEL = "Recipe Kladde"
 ANBIETER_AUSWAHL = ["mcp", "anthropic", "openai", "keine"]
@@ -101,8 +102,9 @@ def _details_schema(vorlage: dict, bisher: dict) -> vol.Schema:
     return vol.Schema(felder)
 
 
-def _details_daten(schluessel: str, vorlage: dict, eingabe: dict) -> dict:
-    daten: dict[str, Any] = {"vorlage": schluessel,
+def _details_daten(schluessel: str, vorlage: dict, eingabe: dict, sprache: str) -> dict:
+    """Daten eines Katalog-Geräts; „sprache“ legt fest, in welcher Sprache Betriebsarten und Zubehör heißen."""
+    daten: dict[str, Any] = {"vorlage": schluessel, "sprache": sprache,
                              "name": (eingabe.get("name") or "").strip()[:60] or vorlage["name"]}
     if vorlage["art"] in ("ofen", "dampf"):
         daten["ebenen"] = int(eingabe.get("ebenen") or vorlage.get("ebenen") or 4)
@@ -320,10 +322,11 @@ class KochbuchConfigFlow(_KiSchritte, ConfigFlow, domain=DOMAIN):
 
     async def async_step_geraet(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         schluessel = self._auswahl[len(self._geraete)]
-        vorlage = VORLAGEN[schluessel]
+        sprache = sprache_von(self.hass.config.language)
+        vorlage = vorlagen_fuer(sprache)[schluessel]
         fehler: dict[str, str] = {}
         if user_input is not None:
-            daten = _details_daten(schluessel, vorlage, user_input)
+            daten = _details_daten(schluessel, vorlage, user_input, sprache)
             if not self._name_frei(daten["name"]):
                 fehler["name"] = "name_doppelt"
             else:
@@ -498,10 +501,12 @@ class GeraetSubentryFlow(ConfigSubentryFlow):
         aendern = self.source == "reconfigure"
         sub = self._get_reconfigure_subentry() if aendern else None
         schluessel = sub.data["vorlage"] if sub else self._schluessel
-        vorlage = VORLAGEN[schluessel]
+        # Ein bestehendes Gerät behält seine Sprache (ohne Angabe deutsch), ein neues nimmt die der Installation.
+        sprache = sprache_von(sub.data.get("sprache")) if sub else sprache_von(self.hass.config.language)
+        vorlage = vorlagen_fuer(sprache)[schluessel]
         fehler: dict[str, str] = {}
         if user_input is not None:
-            daten = _details_daten(schluessel, vorlage, user_input)
+            daten = _details_daten(schluessel, vorlage, user_input, sprache)
             if self._namen_belegt(daten["name"], sub.subentry_id if sub else None):
                 fehler["name"] = "name_doppelt"
             elif sub is not None:

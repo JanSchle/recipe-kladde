@@ -9,12 +9,14 @@ instance (SQLite, images on disk), not in a cloud service. *Kladde* is German fo
 
 [![Validate](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml/badge.svg)](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml)
 
+![Overview of Recipe Kladde with three example recipes](docs/images/en/uebersicht.jpg)
+
 ## What makes it different: your real kitchen appliances
 
 Recipe Kladde knows **the appliances in your kitchen, model by model**. An appliance catalog holds the real
 operating modes, temperature ranges, shelf levels, heat levels and attachments of each model, taken from its
-user manual. Recipe steps refer to these appliances, so a step says *"Dialoggarer, Heißluft Plus, 180 °C,
-shelf 2"* (Miele DO 6860, fan plus) instead of a generic *"bake at 180 °C"*. When you enter a temperature outside
+user manual. Recipe steps refer to these appliances, so a step says *"Dialog oven, Fan Plus, 180 °C,
+shelf 2"* (Miele DO 6860) instead of a generic *"bake at 180 °C"*. When you enter a temperature outside
 the range of the selected mode, the page warns you. Each template names its source (user manual, data sheet).
 
 The catalog currently contains:
@@ -26,8 +28,10 @@ The catalog currently contains:
 | Kitchen machines | Generic kitchen machine, Kenwood Cooking Chef XL (tools and attachments) |
 | Hobs | Generic hob, generic induction hob, BORA Professional 2.0 PKFI11 and PKT11 (Tepan) |
 
-Mode and attachment names in the catalog are German for now, as printed in the German user manuals. Brand and
-model names are used only to identify the appliances; this project is not affiliated with any manufacturer.
+An appliance added in a German Home Assistant installation uses the German names from the German user manuals;
+in any other language it uses English names (the Miele names follow Miele's English terms but have not yet been
+checked against the English manuals). Brand and model names are used only to identify the appliances; this
+project is not affiliated with any manufacturer.
 
 Each appliance is its own entry on the integration page (**Add kitchen appliance**), taken from the catalog or
 entered by hand as a **custom appliance**. Each entry can be reconfigured or deleted; a new name is updated in all
@@ -35,6 +39,28 @@ recipes. For a custom appliance only the fields that fit its type are shown. An 
 too, with the actions *Add appliance from catalog* and *Save custom appliance* (for example after reading the
 user manual). More brands and models
 are planned; contributions with a reference to the user manual are welcome.
+
+## Three example recipes
+
+The pictures on this page show three example recipes, written for this README and cooked with the generic
+appliances from the catalog (oven, stand mixer, induction hob): a **plum sheet cake**, a **potato goulash** and
+**baked apples with vanilla sauce**. The illustrations stand in for photos of the dishes.
+
+**The recipe page** shows a recipe like a page in a notebook, with a serving calculator (ingredients are rescaled
+and rounded the way you measure) and a side panel for cooking mode, the shopping list, printing and editing.
+
+![Recipe page: plum sheet cake with ingredients and the first steps](docs/images/en/rezept.jpg)
+
+**Appliance stamps** sit under each step and say which appliance, which mode or level, which temperature and how
+long. A stamp with a dashed border marks something the AI added rather than read from the original, here the oven
+function of the baked apples, until someone confirms it.
+
+![Method of the baked apples with appliance stamps for oven, induction hob and stand mixer](docs/images/en/schritte.jpg)
+
+**Cooking mode** shows one step per screen in large type for a tablet in the kitchen, with the appliance settings
+as large chips.
+
+![Cooking mode: step 6 of the plum sheet cake with oven, conventional heat, 190 °C, shelf 2](docs/images/en/kochmodus.jpg)
 
 ## Features
 
@@ -137,8 +163,11 @@ Names and descriptions of all actions are translated (English, German). The tech
 
 ## Languages
 
-Setup, settings and actions: English and German. **The recipe page itself is German for now**; an English
-version is planned.
+Setup, settings, actions and the recipe page: English and German. The recipe page follows the language of each
+Home Assistant user; every language other than German gets English. Categories, difficulty and source types
+are stored under fixed keys and shown in the user's language, so a German and an English user can share one
+cookbook. Recipe texts stay in the language they were written in; the AI writes new recipes in the language of
+the Home Assistant installation.
 
 ## Privacy
 

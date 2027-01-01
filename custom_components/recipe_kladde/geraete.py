@@ -147,6 +147,95 @@ VORLAGEN: dict[str, dict[str, Any]] = {
     },
 }
 
+# Englische Fassung des Katalogs: gilt für Geräte, die in einer nicht deutschen HA-Installation angelegt werden
+# (Unter-Eintrag mit "sprache": "en"). Die Miele-Namen folgen den britischen Miele-Bezeichnungen, sind aber
+# nicht aus einer englischen Anleitung abgeglichen; Temperaturen bleiben gleich.
+ENGLISCH = {
+    # Backofen
+    "Backofen (allgemein)": "Oven (generic)", "Backofen": "Oven",
+    "Ober-/Unterhitze": "Conventional heat", "Umluft": "Fan oven", "Oberhitze": "Top heat",
+    "Unterhitze": "Bottom heat", "Grill": "Grill", "Umluftgrill": "Fan grill", "Pizzastufe": "Pizza setting",
+    "Auftauen": "Defrost", "Warmhalten": "Keep warm",
+    "übliche Betriebsarten eines Backofens": "common oven functions",
+    # Miele Dialoggarer
+    "Miele Dialoggarer DO 6860": "Miele Dialog oven DO 6860", "Dialoggarer": "Dialog oven",
+    "Heißluft Plus": "Fan Plus", "Klimagaren": "Moisture Plus", "Intensivbacken": "Intensive bake",
+    "Bratautomatik": "Auto roast", "Grill groß": "Full grill", "Grill klein": "Economy grill",
+    "M Chef + Heißluft Plus": "M Chef + Fan Plus", "M Chef + Ober-/Unterhitze": "M Chef + Conventional heat",
+    "M Chef + Klimagaren": "M Chef + Moisture Plus", "M Chef + Intensivbacken": "M Chef + Intensive bake",
+    "M Chef + Bratautomatik": "M Chef + Auto roast", "M Chef + Grill groß": "M Chef + Full grill",
+    "M Chef + Umluftgrill": "M Chef + Fan grill", "Dörren": "Drying", "Geschirr wärmen": "Warm crockery",
+    "Hefeteig gehen lassen": "Prove dough", "Niedertemperaturgaren": "Low temperature cooking",
+    "Miele DO 6860, Gebrauchsanweisung": "Miele DO 6860, operating instructions",
+    # Dampfgarer
+    "Dampfgarer (allgemein)": "Steam oven (generic)", "Dampfgarer": "Steam oven",
+    "Miele Dampfgarer DG 7140 / DG 7240 / DG 6600": "Miele steam oven DG 7140 / DG 7240 / DG 6600",
+    "Dampfgaren": "Steam cooking", "Erhitzen": "Reheat", "Einkochen": "Bottling",
+    "Eco-Dampfgaren": "Eco steam cooking", "Blanchieren": "Blanching", "Geschirr entkeimen": "Sterilise crockery",
+    "übliche Betriebsarten eines Dampfgarers": "common steam oven functions",
+    "Miele DG 7140/7240, Gebrauchsanweisung": "Miele DG 7140/7240, operating instructions",
+    # Küchenmaschine
+    "Küchenmaschine (allgemein)": "Stand mixer (generic)", "Küchenmaschine": "Stand mixer",
+    "Flachrührer": "Flat beater", "Schneebesen": "Whisk", "Knethaken": "Dough hook", "K-Haken": "K-beater",
+    "Flexi-Rührelement": "Flexible beater", "Puls": "Pulse",
+    "MultiPro-Zerkleinerer": "MultiPro food processor", "Messer": "Knife blade",
+    "Scheibe A (verstellbar)": "Disc A (adjustable slicing)", "Scheibe B (extrafein)": "Disc B (extra fine)",
+    "Scheibe C (fein raspeln)": "Disc C (fine grating)", "Scheibe D (grob raspeln)": "Disc D (coarse grating)",
+    "Scheibe E (Julienne)": "Disc E (julienne)", "Würfeln": "Dicing",
+    "Würfelschneider": "Dicing attachment", "Trommelraffel": "Drum grater",
+    "Trommel 1 (fein raspeln)": "Drum 1 (fine grating)", "Trommel 2 (grob raspeln)": "Drum 2 (coarse grating)",
+    "Trommel 3 (dünne Scheiben)": "Drum 3 (thin slicing)", "Trommel 4 (dicke Scheiben)": "Drum 4 (thick slicing)",
+    "Trommel 5 (reiben)": "Drum 5 (hard grating)",
+    # Herd und Kochfelder
+    "Herd (ohne Stufen)": "Stove (without levels)", "Herd": "Stove",
+    "Induktionskochfeld (allgemein)": "Induction hob (generic)", "Kochfeld": "Induction hob",
+    "vorn links": "front left", "vorn rechts": "front right", "hinten links": "rear left", "hinten rechts": "rear right",
+    "übliche Leistungsstufen 1–9 und Powerstufe": "common power levels 1–9 and boost",
+    "BORA Professional 2.0 Flächeninduktion PKFI11": "BORA Professional 2.0 surface induction PKFI11",
+    "Flächeninduktion": "Surface induction", "vorn": "front", "hinten": "rear",
+    "Brücke (beide Zonen)": "Bridge (both zones)", "Warmhaltestufe": "Keep warm",
+    "BORA-Datenblatt Flächeninduktion (Leistungsregelung 1–9, P; Warmhaltestufe, Brückenfunktion)":
+        "BORA data sheet surface induction (power levels 1–9, P; keep-warm level, bridge function)",
+    "BORA Professional 2.0 Tepan-Edelstahlgrill PKT11": "BORA Professional 2.0 Tepan stainless steel grill PKT11",
+    "Reinigung": "Cleaning", "BORA PKT11, Bedienungsanleitung PKT11UMDE-001": "BORA PKT11, operating instructions PKT11UMDE-001",
+}
+
+
+def sprache_von(sprache: str | None) -> str:
+    """„de“ für deutsche Installationen (und Einträge ohne Angabe), sonst „en“."""
+    return "de" if str(sprache or "de").lower().startswith("de") else "en"
+
+
+def _en(text: Any) -> Any:
+    return ENGLISCH.get(text, text) if isinstance(text, str) else text
+
+
+def _vorlage_en(v: dict) -> dict:
+    e: dict[str, Any] = {}
+    for k, w in v.items():
+        if k == "betriebsarten":
+            e[k] = {_en(n): t for n, t in w.items()}
+        elif k in ("ruehrelemente", "zonen", "stufen"):
+            e[k] = [_en(x) for x in w]
+        elif k == "aufsaetze":
+            e[k] = [{"name": _en(a["name"]), "einsaetze": [_en(x) for x in a["einsaetze"]]} for a in w]
+        elif k == "stufen_info":
+            e[k] = [{**x, "name": _en(x["name"])} for x in w]
+        elif k in ("titel", "name", "quelle"):
+            e[k] = _en(w)
+        else:
+            e[k] = w
+    return e
+
+
+VORLAGEN_EN: dict[str, dict[str, Any]] = {k: _vorlage_en(v) for k, v in VORLAGEN.items()}
+
+
+def vorlagen_fuer(sprache: str | None) -> dict[str, dict[str, Any]]:
+    """Eingebaute Vorlagen in der Sprache eines Geräts bzw. der Installation."""
+    return VORLAGEN if sprache_von(sprache) == "de" else VORLAGEN_EN
+
+
 # Neue Einrichtung: ein allgemeiner Backofen und der Herd.
 STANDARD = [{"vorlage": "backofen", "name": "Backofen"}, {"vorlage": "herd", "name": "Herd"}]
 
@@ -286,9 +375,9 @@ def _vorlage_laden(v: dict) -> dict:
     return v
 
 
-def alle_vorlagen(eigene: dict | None = None) -> dict[str, dict]:
+def alle_vorlagen(eigene: dict | None = None, sprache: str | None = None) -> dict[str, dict]:
     """Eingebaute und eigene Vorlagen; eigene stehen mit Schlüssel „eigen_…“ dahinter."""
-    alle = dict(VORLAGEN)
+    alle = dict(vorlagen_fuer(sprache))
     for schluessel, v in (eigene or {}).items():
         if isinstance(v, dict) and str(schluessel).startswith("eigen_"):
             alle[schluessel] = _vorlage_laden(v)
@@ -301,7 +390,7 @@ def _betriebsarten(tabelle: dict) -> list[dict]:
 
 def geraet_bauen(eintrag: dict, vorlagen: dict | None = None) -> dict | None:
     """Ein Gerät aus den Optionen in der Form, wie Seite und Prüfung es brauchen; None bei unbekannter Vorlage."""
-    vorlage = (vorlagen or VORLAGEN).get(eintrag.get("vorlage", ""))
+    vorlage = (vorlagen or vorlagen_fuer(eintrag.get("sprache"))).get(eintrag.get("vorlage", ""))
     if vorlage is None:
         return None
     name = str(eintrag.get("name") or vorlage["name"]).strip()[:60] or vorlage["name"]
@@ -327,11 +416,11 @@ def geraet_bauen(eintrag: dict, vorlagen: dict | None = None) -> dict | None:
     return g
 
 
-def geraete_bauen(eintraege: list[dict] | None, eigene: dict | None = None) -> list[dict]:
+def geraete_bauen(eintraege: list[dict] | None, eigene: dict | None = None, sprache: str | None = None) -> list[dict]:
     """Alle Geräte aus den Optionen; ohne Eintrag die Standardausstattung. eigene: eigene Vorlagen."""
     if eintraege is None:
-        eintraege = STANDARD
-    vorlagen = alle_vorlagen(eigene)
+        eintraege = [{"vorlage": e["vorlage"]} for e in STANDARD]  # Namen aus der Vorlage, also in der Sprache
+    vorlagen = alle_vorlagen(eigene, sprache)
     ergebnis: list[dict] = []
     namen: set[str] = set()
     for e in eintraege:
@@ -352,22 +441,24 @@ def eintrag_aus_subentry(daten: dict) -> dict:
 
 
 def geraete_aus_eintraegen(eintraege: list[tuple[str, dict]]) -> list[dict]:
-    """Geräte aus Unter-Einträgen (id, daten); eigene Geräte bringen ihre Vorlage mit."""
-    vorlagen = dict(VORLAGEN)
+    """Geräte aus Unter-Einträgen (id, daten); eigene Geräte bringen ihre Vorlage mit.
+
+    Katalog-Geräte nehmen die Vorlage in ihrer Sprache („sprache“ im Unter-Eintrag, ohne Angabe deutsch)."""
+    eigene: dict[str, dict] = {}
     liste: list[dict] = []
     ids: list[str] = []
     for eintrag_id, daten in eintraege:
         d = dict(daten)
         if d.get("vorlage") == EIGEN and isinstance(d.get("geraet"), dict):
             schluessel = f"eigen_{eintrag_id}"
-            vorlagen[schluessel] = _vorlage_laden(d["geraet"])
+            eigene[schluessel] = _vorlage_laden(d["geraet"])
             d["vorlage"] = schluessel
         liste.append(eintrag_aus_subentry(d))
         ids.append(eintrag_id)
     ergebnis: list[dict] = []
     namen: set[str] = set()
     for eintrag_id, e in zip(ids, liste):
-        g = geraet_bauen(e, vorlagen)
+        g = geraet_bauen(e, {**vorlagen_fuer(e.get("sprache")), **eigene})
         if g is not None and g["name"] not in namen:
             namen.add(g["name"])
             g["id"] = eintrag_id

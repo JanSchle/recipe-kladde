@@ -47,7 +47,7 @@ class Kochbuch:
     def geraete(self) -> list[dict]:
         """Die eingestellten Küchengeräte: je Gerät ein Unter-Eintrag „geraet“ des Kochbuch-Eintrags."""
         if self.entry is None:
-            return geraete.geraete_bauen(None)
+            return geraete.geraete_bauen(None, sprache=self.hass.config.language)
         return geraete.geraete_aus_eintraegen([(s.subentry_id, dict(s.data)) for s in self._geraete_subentries()])
 
     @property
@@ -90,11 +90,12 @@ class Kochbuch:
         """Ein Gerät aus dem Katalog einstellen (vorlage, name?, ebenen?, ruehrelemente?, aufsaetze?)."""
         if not self.darf_bearbeiten(user):
             raise RezeptFehler("Du darfst hier nur lesen.")
-        vorlage = geraete.VORLAGEN.get(roh.get("vorlage", ""))
+        sprache = geraete.sprache_von(self.hass.config.language)
+        vorlage = geraete.vorlagen_fuer(sprache).get(roh.get("vorlage", ""))
         if vorlage is None:
             raise RezeptFehler(f"Die Vorlage „{roh.get('vorlage')}“ gibt es nicht (siehe geraete_katalog).")
         name = str(roh.get("name") or vorlage["name"]).strip()[:60]
-        daten: dict[str, Any] = {"vorlage": roh["vorlage"], "name": name}
+        daten: dict[str, Any] = {"vorlage": roh["vorlage"], "name": name, "sprache": sprache}
         if vorlage["art"] in ("ofen", "dampf"):
             daten["ebenen"] = int(roh.get("ebenen") or vorlage.get("ebenen") or 4)
         if vorlage["art"] == "kuechenmaschine":
@@ -133,7 +134,7 @@ class Kochbuch:
 
     def katalog(self) -> dict:
         return {
-            "vorlagen": [{"schluessel": k, "titel": v.get("titel", k), "art": v["art"]} for k, v in geraete.VORLAGEN.items()],
+            "vorlagen": [{"schluessel": k, "titel": v.get("titel", k), "art": v["art"]} for k, v in geraete.vorlagen_fuer(self.hass.config.language).items()],
             "eingestellt": self.geraete(),
         }
 

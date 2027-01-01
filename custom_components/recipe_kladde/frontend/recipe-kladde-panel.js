@@ -21,10 +21,15 @@ const STANDARD = {
 const BILDARTEN = [["gericht", "Gericht"], ["schritt", "Schritt"], ["original", "Original"]];
 const HERKUNFT = { signal: "über Signal", dialog: "abgelegt", claude: "von Claude", ki: "per KI" };
 const SCHRITTNAMEN = ["Grunddaten", "Zutaten", "Zubereitung", "Bilder & Notizen"];
+const STATUSNAMEN = { eingang: "Eingang", entwurf: "Entwurf", fertig: "Fertig", papierkorb: "Papierkorb" };
 
 // Einheiten, bei denen Brüche (½, ¼ …) sinnvoll sind. Leere Einheit = Stückzahl („5 Eier“).
-const BRUCH_EINHEITEN = new Set(["", "TL", "EL", "Stück", "Becher", "Packung", "Prise", "Prisen", "Zehe", "Dose", "Tasse", "Bund", "Scheibe", "Blatt"]);
-const MEHRZAHL = { Packung: "Packungen", Dose: "Dosen", Tasse: "Tassen", Zehe: "Zehen", Prise: "Prisen", Scheibe: "Scheiben", Blatt: "Blätter" };
+// Die englischen Einheiten (englische Installation, einstellungen.einheiten) stehen jeweils mit dabei.
+const BRUCH_EINHEITEN = new Set(["", "TL", "EL", "Stück", "Becher", "Packung", "Prise", "Prisen", "Zehe", "Dose", "Tasse", "Bund", "Scheibe", "Blatt",
+  "tsp", "tbsp", "cup", "pinch", "pinches", "piece", "pack", "pot", "bunch", "clove", "can", "slice", "leaf", "lb"]);
+const MEHRZAHL = { Packung: "Packungen", Dose: "Dosen", Tasse: "Tassen", Zehe: "Zehen", Prise: "Prisen", Scheibe: "Scheiben", Blatt: "Blätter",
+  piece: "pieces", pack: "packs", cup: "cups", clove: "cloves", can: "cans", slice: "slices", leaf: "leaves", bunch: "bunches",
+  pinch: "pinches", pot: "pots" };
 const BRUCHZEICHEN = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
 const BRUECHE = [[0, ""], [0.25, "¼"], [1 / 3, "⅓"], [0.5, "½"], [2 / 3, "⅔"], [0.75, "¾"], [1, ""]];
 const EINHEIT_ALIAS = {
@@ -32,6 +37,70 @@ const EINHEIT_ALIAS = {
   "gramm": "g", "gr": "g", "liter": "l", "esslöffel": "EL", "teelöffel": "TL", "msp": "Msp.", "zehen": "Zehe",
   "dosen": "Dose", "tassen": "Tasse", "scheiben": "Scheibe", "blätter": "Blatt",
 };
+// Englische Schreibweisen; nur bei englischer Oberfläche im Einfügefeld aktiv, damit sich für Deutsch nichts ändert.
+const EINHEIT_ALIAS_EN = {
+  "teaspoon": "tsp", "teaspoons": "tsp", "tsps": "tsp", "tablespoon": "tbsp", "tablespoons": "tbsp", "tbsps": "tbsp", "tbs": "tbsp",
+  "cups": "cup", "pieces": "piece", "pcs": "piece", "pc": "piece", "packs": "pack", "packet": "pack", "packets": "pack",
+  "package": "pack", "packages": "pack", "pots": "pot", "bunches": "bunch", "cloves": "clove", "cans": "can", "tin": "can",
+  "tins": "can", "slices": "slice", "leaves": "leaf", "gram": "g", "grams": "g", "kilogram": "kg", "kilograms": "kg",
+  "millilitre": "ml", "millilitres": "ml", "milliliter": "ml", "milliliters": "ml", "litre": "l", "litres": "l", "liters": "l",
+  "ounce": "oz", "ounces": "oz", "pound": "lb", "pounds": "lb", "lbs": "lb",
+};
+
+// ------------------------------------------------------------------ Sprache
+// Deutsch, wenn die Sprache des HA-Frontends mit „de“ beginnt, sonst Englisch. Gesetzt in „set hass“.
+let SPRACHE = "de";
+let GEBIET_EN = "en";
+
+function spracheAus(hass) {
+  const s = String((hass && ((hass.locale && hass.locale.language) || hass.language)) || "de");
+  return { sprache: /^de(?:[-_]|$)/i.test(s) ? "de" : "en", gebiet: /^en(?:[-_]|$)/i.test(s) ? s.replace("_", "-") : "en" };
+}
+
+function istDeutsch() {
+  return SPRACHE === "de";
+}
+
+// t("Deutscher Text", { name: … }, kontext): Deutsch unverändert, sonst EN (Kontext zuerst: EN["kontext::Text"]).
+// Fehlt ein Eintrag, bleibt es beim deutschen Text. Platzhalter {name} werden aus „werte“ gefüllt.
+function t(de, werte, kontext) {
+  let s = de;
+  if (SPRACHE !== "de") {
+    if (kontext && Object.prototype.hasOwnProperty.call(EN, `${kontext}::${de}`)) s = EN[`${kontext}::${de}`];
+    else if (Object.prototype.hasOwnProperty.call(EN, de)) s = EN[de];
+  }
+  if (werte) s = String(s).replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(werte, k) ? String(werte[k]) : m));
+  return s;
+}
+
+// Aufgezählte Werte bleiben in den Daten deutsch; nur die Anzeige wird übersetzt.
+const WERTE_EN = {
+  kategorie: {
+    Vorspeisen: "Starters", Hauptgerichte: "Main dishes", Beilagen: "Sides", "Soßen": "Sauces", "Süßes": "Sweets & desserts",
+    Backen: "Baking", "Getränke": "Drinks", Grundrezepte: "Basics",
+  },
+  schwierigkeit: { leicht: "Easy", mittel: "Medium", aufwendig: "Elaborate" },
+  quellart: { Familie: "Family", Webseite: "Website", Buch: "Book", eigenes: "Own recipe", unbekannt: "Unknown" },
+  bildart: { gericht: "Dish", zeichnung: "Drawing", schritt: "Step", original: "Original" },
+  hinweis: { unsicher: "unsure", "ergänzt": "added" },
+  status: { eingang: "Inbox", entwurf: "Draft", fertig: "Done", papierkorb: "Trash" },
+};
+
+function wertName(art, wert) {
+  if (wert == null) return "";
+  if (SPRACHE === "de" || wert === "") return String(wert);
+  const m = WERTE_EN[art];
+  return m && Object.prototype.hasOwnProperty.call(m, wert) ? m[wert] : String(wert);
+}
+const kategorieName = (k) => wertName("kategorie", k);
+const schwierigkeitName = (s) => wertName("schwierigkeit", s);
+const quellartName = (q) => wertName("quellart", q);
+const hinweisName = (h) => wertName("hinweis", h);
+// Deutsch wie bisher: Beschriftung aus BILDARTEN, „zeichnung“ zeigt „Gericht“.
+const bildartName = (a) => (SPRACHE === "de"
+  ? (BILDARTEN.find((x) => x[0] === a) || [a, a === "zeichnung" ? "Gericht" : a])[1]
+  : wertName("bildart", a));
+const statusName = (s) => (SPRACHE === "de" ? STATUSNAMEN[s] || s : wertName("status", s));
 
 const HAUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>
@@ -187,6 +256,7 @@ const STIL = `
   .stempel .fehlt { color: var(--terra); }
   .stempel.ergaenzt { color: var(--terra); border-color: var(--terra); border-style: dashed; }
   .stempel.ergaenzt::after { content: " · ergänzt"; }
+  :host([englisch]) .stempel.ergaenzt::after { content: " · added"; }
   .notizen { margin-top: var(--zeile); }
   .notiz { font: 1.2rem/var(--zeile) var(--hand); color: var(--tinte); transform: rotate(-1.2deg); transform-origin: left; }
   .notiz.andere { font-family: var(--hand2); color: var(--terra); font-size: 1.05rem; }
@@ -455,18 +525,19 @@ function esc(s) {
 
 function gruss(name) {
   const stunde = new Date().getHours();
-  const zeit = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
+  const zeit = stunde < 11 ? t("Guten Morgen") : stunde < 18 ? t("Guten Tag") : t("Guten Abend");
   return name ? `${zeit}, ${name}` : zeit;
 }
 
 function fehlerText(err) {
-  if (!err) return "Unbekannter Fehler.";
+  if (!err) return t("Unbekannter Fehler.");
   if (typeof err === "string") return err;
-  return err.message || (err.error && err.error.message) || err.code || "Unbekannter Fehler.";
+  return err.message || (err.error && err.error.message) || err.code || t("Unbekannter Fehler.");
 }
 
+// Deutsch mit Dezimalkomma, Englisch mit Dezimalpunkt (Name bleibt aus Gewohnheit).
 function zahlDe(x, stellen = 2) {
-  return Number(x).toLocaleString("de-DE", { maximumFractionDigits: stellen, useGrouping: false });
+  return Number(x).toLocaleString(SPRACHE === "de" ? "de-DE" : "en-US", { maximumFractionDigits: stellen, useGrouping: false });
 }
 
 function istZahl(x) {
@@ -481,29 +552,36 @@ function heute() {
 function datum(s) {
   if (!s) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
-  if (m) return `${Number(m[3])}.${Number(m[2])}.${m[1]}`;
+  const en = { day: "numeric", month: "short", year: "numeric" };
+  if (m && SPRACHE === "de") return `${Number(m[3])}.${Number(m[2])}.${m[1]}`;
+  if (m) return datumEn(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), en);
   const d = new Date(s);
-  return isNaN(d) ? String(s) : d.toLocaleDateString("de-DE");
+  if (isNaN(d)) return String(s);
+  return SPRACHE === "de" ? d.toLocaleDateString("de-DE") : datumEn(d, en);
+}
+
+function datumEn(d, opts) {
+  try { return d.toLocaleDateString(GEBIET_EN, opts); } catch (e) { return d.toLocaleDateString("en", opts); }
 }
 
 function sichereUrl(u) {
   return typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : null;
 }
 
-// Dauer in Minuten: bis 60 „45 Min.“, darüber „1 Std. 20 Min.“.
+// Dauer in Minuten: bis 60 „45 Min.“, darüber „1 Std. 20 Min.“ (englisch „45 min“, „1 h 20 min“).
 function dauer(min) {
   const m = Math.round(min);
-  if (m < 60) return `${m} Min.`;
+  if (m < 60) return t("{m} Min.", { m });
   const h = Math.floor(m / 60), r = m % 60;
-  return r ? `${h} Std. ${r} Min.` : `${h} Std.`;
+  return r ? t("{h} Std. {m} Min.", { h, m: r }) : t("{h} Std.", { h });
 }
 
 function spanne(von, bis) {
   if (!istZahl(von)) return "";
   if (!istZahl(bis) || bis === von) return dauer(von);
-  if (von < 60 && bis <= 60) return `${Math.round(von)}–${Math.round(bis)} Min.`;
+  if (von < 60 && bis <= 60) return t("{von}–{bis} Min.", { von: Math.round(von), bis: Math.round(bis) });
   const h = Math.floor(von / 60);
-  if (h === Math.floor(bis / 60) && von % 60 && bis % 60) return `${h} Std. ${Math.round(von % 60)}–${Math.round(bis % 60)} Min.`;
+  if (h === Math.floor(bis / 60) && von % 60 && bis % 60) return t("{h} Std. {von}–{bis} Min.", { h, von: Math.round(von % 60), bis: Math.round(bis % 60) });
   return `${dauer(von)} – ${dauer(bis)}`;
 }
 
@@ -584,7 +662,8 @@ const ZEILE = new RegExp(String.raw`^(${ZAHL})(?:\s*[-–—]\s*(${ZAHL}))?\s*(.
 function zutatenZerlegen(text, einheiten) {
   const kandidaten = [];
   for (const e of einheiten || []) kandidaten.push([e, e]);
-  for (const [k, v] of Object.entries(EINHEIT_ALIAS)) kandidaten.push([k, v]);
+  const alias = SPRACHE === "de" ? EINHEIT_ALIAS : { ...EINHEIT_ALIAS, ...EINHEIT_ALIAS_EN };
+  for (const [k, v] of Object.entries(alias)) kandidaten.push([k, v]);
   kandidaten.sort((a, b) => b[0].length - a[0].length);
   const zeilen = [];
   let gruppe = "";
@@ -643,22 +722,22 @@ function stempelDaten(g, einst) {
   const temp = istZahl(g.temperatur_c) ? `${zahlDe(g.temperatur_c, 0)}\u00a0°C` : null;
   const zeit = spanne(g.dauer_min, g.dauer_bis_min);
   if (art === "ofen" || art === "dampf") {
-    if (g.betriebsart) teile.push(g.betriebsart); else fehlt = "Betriebsart fehlt";
+    if (g.betriebsart) teile.push(g.betriebsart); else fehlt = t("Betriebsart fehlt");
     if (temp) teile.push(temp);
-    if (istZahl(g.ebene)) teile.push(`Ebene ${g.ebene}`);
-    if (g.vorheizen) teile.push("vorheizen");
+    if (istZahl(g.ebene)) teile.push(t("Ebene {n}", { n: g.ebene }));
+    if (g.vorheizen) teile.push(t("vorheizen"));
     if (zeit) teile.push(zeit);
-    if (istZahl(g.kerntemperatur_c)) teile.push(`Kern ${zahlDe(g.kerntemperatur_c, 0)}\u00a0°C`);
+    if (istZahl(g.kerntemperatur_c)) teile.push(t("Kern {c}", { c: `${zahlDe(g.kerntemperatur_c, 0)}\u00a0°C` }));
   } else if (art === "kuechenmaschine") {
     if (g.ruehrelement) teile.push(g.ruehrelement);
     else if (g.aufsatz) { teile.push(g.aufsatz); if (g.einsatz) teile.push(g.einsatz); }
-    else fehlt = "Rührelement oder Aufsatz fehlt";
-    if (g.stufe) teile.push(g.stufe === "Puls" ? "Puls" : `Stufe ${g.stufe}`);
+    else fehlt = t("Rührelement oder Aufsatz fehlt");
+    if (g.stufe) teile.push(g.stufe === "Puls" || (SPRACHE !== "de" && g.stufe === "Pulse") ? g.stufe : t("Stufe {s}", { s: g.stufe }, "maschine"));
     if (temp) teile.push(temp);
     if (zeit) teile.push(zeit);
   } else {
     if (g.zone) teile.push(g.zone);
-    if (g.stufe) teile.push(/^\d/.test(g.stufe) || g.stufe === "P" ? `Stufe ${g.stufe}` : g.stufe);
+    if (g.stufe) teile.push(/^\d/.test(g.stufe) || g.stufe === "P" ? t("Stufe {s}", { s: g.stufe }) : g.stufe);
     if (temp) teile.push(temp);
     if (zeit) teile.push(zeit);
   }
@@ -675,12 +754,12 @@ function betriebsartInfo(einst, geraet, betriebsart) {
 // Hinweis, wenn die Temperatur außerhalb des Bereichs der Betriebsart liegt (sperrt das Speichern nicht).
 function temperaturHinweis(einst, s) {
   const info = betriebsartInfo(einst, s.geraet, s.betriebsart);
-  const t = mengeLesen(s.temperatur);
-  if (!info || t == null) return "";
+  const temp = mengeLesen(s.temperatur);
+  if (!info || temp == null) return "";
   const min = istZahl(info.min_c) ? info.min_c : null, max = istZahl(info.max_c) ? info.max_c : null;
-  if ((min != null && t < min) || (max != null && t > max)) {
-    const bereich = min != null && max != null ? `${min}–${max}\u00a0°C` : min != null ? `ab ${min}\u00a0°C` : `bis ${max}\u00a0°C`;
-    return `${s.betriebsart} geht laut Anleitung ${bereich}.`;
+  if ((min != null && temp < min) || (max != null && temp > max)) {
+    const bereich = min != null && max != null ? `${min}–${max}\u00a0°C` : min != null ? t("ab {c}", { c: `${min}\u00a0°C` }) : t("bis {c}", { c: `${max}\u00a0°C` });
+    return t("{art} geht laut Anleitung {bereich}.", { art: s.betriebsart, bereich });
   }
   return "";
 }
@@ -837,15 +916,15 @@ function leererSchritt() {
 function ausFormular(f, einst) {
   const fehler = {};
   const zahl = (wert, pfad, ganz) => {
-    const t = String(wert == null ? "" : wert).trim();
-    if (!t) return null;
-    const v = mengeLesen(t);
-    if (v == null || v < 0) { fehler[pfad] = "Bitte eine Zahl eintragen."; return null; }
+    const text = String(wert == null ? "" : wert).trim();
+    if (!text) return null;
+    const v = mengeLesen(text);
+    if (v == null || v < 0) { fehler[pfad] = t("Bitte eine Zahl eintragen."); return null; }
     return ganz ? Math.round(v) : v;
   };
   const r = JSON.parse(JSON.stringify(f.basis || {}));
   r.titel = f.titel.trim();
-  if (!r.titel) fehler.titel = "Bitte einen Titel eintragen.";
+  if (!r.titel) fehler.titel = t("Bitte einen Titel eintragen.");
   r.untertitel = f.untertitel.trim() || null;
   r.kategorie = f.kategorie || null;
   const pm = zahl(f.portionen_menge, "portionen_menge");
@@ -854,10 +933,10 @@ function ausFormular(f, einst) {
     vorbereiten_min: zahl(f.vorbereiten, "vorbereiten", true), garen_min: zahl(f.garen, "garen", true),
     garen_bis_min: zahl(f.garen_bis, "garen_bis", true), ruhen_min: zahl(f.ruhen, "ruhen", true),
   };
-  if (r.zeiten.garen_bis_min != null && r.zeiten.garen_min == null) fehler.garen = "Bitte auch „von“ eintragen.";
+  if (r.zeiten.garen_bis_min != null && r.zeiten.garen_min == null) fehler.garen = t("Bitte auch „von“ eintragen.");
   r.schwierigkeit = f.schwierigkeit || null;
   const url = f.quelle_url.trim();
-  if (url && !sichereUrl(url)) fehler.quelle_url = "Die Adresse muss mit http:// oder https:// beginnen.";
+  if (url && !sichereUrl(url)) fehler.quelle_url = t("Die Adresse muss mit http:// oder https:// beginnen.");
   r.quelle = { ...(r.quelle || {}), art: f.quelle_art || null, text: f.quelle_text.trim() || null, url: url || null };
 
   r.zutaten = [];
@@ -866,9 +945,9 @@ function ausFormular(f, einst) {
     if (leer) return;
     const menge = zahl(z.menge, `zutaten.${i}.menge`);
     const bis = zahl(z.menge_bis, `zutaten.${i}.menge_bis`);
-    if (!z.name.trim()) fehler[`zutaten.${i}.name`] = "Name fehlt.";
-    if (bis != null && menge == null) fehler[`zutaten.${i}.menge`] = "Bitte auch „von“ eintragen.";
-    else if (bis != null && bis < menge) fehler[`zutaten.${i}.menge_bis`] = "„bis“ ist kleiner als die Menge.";
+    if (!z.name.trim()) fehler[`zutaten.${i}.name`] = t("Name fehlt.");
+    if (bis != null && menge == null) fehler[`zutaten.${i}.menge`] = t("Bitte auch „von“ eintragen.");
+    else if (bis != null && bis < menge) fehler[`zutaten.${i}.menge_bis`] = t("„bis“ ist kleiner als die Menge.");
     const neu = { gruppe: z.gruppe.trim() || null, menge, einheit: z.einheit.trim() || null, name: z.name.trim(), notiz: z.notiz.trim() || null };
     if (bis != null) neu.menge_bis = bis;
     if (z.hinweis) neu.hinweis = z.hinweis;
@@ -880,21 +959,21 @@ function ausFormular(f, einst) {
   f.schritte.forEach((s, i) => {
     if (!s.text.trim() && !s.geraet) return;
     const p = `schritte.${i}`;
-    if (!s.text.trim()) fehler[`${p}.text`] = "Bitte beschreiben, was in diesem Schritt passiert.";
+    if (!s.text.trim()) fehler[`${p}.text`] = t("Bitte beschreiben, was in diesem Schritt passiert.");
     const neu = { nr: r.schritte.length + 1, text: s.text.trim() };
     if (s.geraet) {
       geraete.add(s.geraet);
       const art = geraetArt(einst, s.geraet, s);
       const g = { name: s.geraet };
       if (art === "ofen" || art === "dampf") {
-        if (!s.betriebsart) fehler[`${p}.betriebsart`] = "Betriebsart fehlt.";
+        if (!s.betriebsart) fehler[`${p}.betriebsart`] = t("Betriebsart fehlt.");
         g.betriebsart = s.betriebsart || null;
         g.temperatur_c = zahl(s.temperatur, `${p}.temperatur`, true);
         g.ebene = zahl(s.ebene, `${p}.ebene`, true);
         g.vorheizen = !!s.vorheizen;
         g.kerntemperatur_c = zahl(s.kern, `${p}.kern`, true);
       } else if (art === "kuechenmaschine") {
-        if (!s.ruehrelement && !s.aufsatz) fehler[`${p}.ruehrelement`] = "Bitte Rührelement oder Aufsatz wählen.";
+        if (!s.ruehrelement && !s.aufsatz) fehler[`${p}.ruehrelement`] = t("Bitte Rührelement oder Aufsatz wählen.");
         g.ruehrelement = s.ruehrelement || null;
         g.aufsatz = s.ruehrelement ? null : s.aufsatz || null;
         g.einsatz = g.aufsatz ? s.einsatz || null : null;
@@ -907,7 +986,7 @@ function ausFormular(f, einst) {
       }
       g.dauer_min = zahl(s.dauer, `${p}.dauer`);
       g.dauer_bis_min = zahl(s.dauer_bis, `${p}.dauer_bis`);
-      if (g.dauer_bis_min != null && g.dauer_min == null) fehler[`${p}.dauer`] = "Bitte auch „von“ eintragen.";
+      if (g.dauer_bis_min != null && g.dauer_min == null) fehler[`${p}.dauer`] = t("Bitte auch „von“ eintragen.");
       for (const k of Object.keys(g)) if (g[k] === null) delete g[k];
       neu.geraet = g;
     }
@@ -925,6 +1004,298 @@ function schrittVonFehler(pfad) {
   if (pfad.startsWith("bilder") || pfad.startsWith("notiz")) return 4;
   return 1;
 }
+
+// ------------------------------------------------------------------ Englisch
+// Schlüssel = deutscher Text genau wie im Code (mit {platzhaltern}); „kontext::Text“ für gleichlautende deutsche Texte
+// mit verschiedener englischer Bedeutung. Fehlt ein Eintrag, zeigt t() den deutschen Text.
+const EN = {
+  "Guten Morgen": "Good morning",
+  "Guten Tag": "Good afternoon",
+  "Guten Abend": "Good evening",
+  "Unbekannter Fehler.": "Unknown error.",
+  "{m} Min.": "{m} min",
+  "{h} Std. {m} Min.": "{h} h {m} min",
+  "{h} Std.": "{h} h",
+  "{von}–{bis} Min.": "{von}–{bis} min",
+  "{h} Std. {von}–{bis} Min.": "{h} h {von}–{bis} min",
+  "Betriebsart fehlt": "Mode missing",
+  "Ebene {n}": "Shelf {n}",
+  "vorheizen": "preheat",
+  "Kern {c}": "Core temp. {c}",
+  "Rührelement oder Aufsatz fehlt": "Tool or attachment missing",
+  "maschine::Stufe {s}": "Speed {s}",
+  "Stufe {s}": "Level {s}",
+  "ab {c}": "from {c}",
+  "bis {c}": "up to {c}",
+  "{art} geht laut Anleitung {bereich}.": "According to the manual, {art} works at {bereich}.",
+  "Bitte eine Zahl eintragen.": "Please enter a number.",
+  "Bitte einen Titel eintragen.": "Please enter a title.",
+  "Bitte auch „von“ eintragen.": "Please fill in “from” as well.",
+  "Die Adresse muss mit http:// oder https:// beginnen.": "The address must start with http:// or https://.",
+  "Name fehlt.": "Name missing.",
+  "„bis“ ist kleiner als die Menge.": "“To” is smaller than the amount.",
+  "Bitte beschreiben, was in diesem Schritt passiert.": "Please describe what happens in this step.",
+  "Betriebsart fehlt.": "Mode missing.",
+  "Bitte Rührelement oder Aufsatz wählen.": "Please choose a tool or an attachment.",
+  "Zur Übersicht": "To the overview",
+  "Suchen: Titel, Zutat, Notiz …": "Search: title, ingredient, note …",
+  "Rezepte durchsuchen": "Search recipes",
+  "Kochbuch": "Cookbook",
+  "Einen Moment …": "Just a moment …",
+  "Diese Seite gibt es nicht": "This page doesn't exist",
+  "Vielleicht ein alter Link.": "Perhaps an old link.",
+  "Das hat nicht geklappt": "That didn't work",
+  "Noch einmal versuchen": "Try again",
+  "‹ Übersicht": "‹ Overview",
+  "1 Rezept": "1 recipe",
+  "{n} Rezepte": "{n} recipes",
+  "Alle": "All",
+  "Gefunden: {n}": "Found: {n}",
+  "Alle Rezepte": "All recipes",
+  "+ Neues Rezept": "+ New recipe",
+  "Nur Foto ablegen": "Just add a photo",
+  "Rezept aus Text (KI)": "Recipe from text (AI)",
+  "Dazu steht nichts im Heft. Vielleicht ein anderes Wort?": "Nothing about that in the notebook. Maybe try another word?",
+  "Noch leer. Das erste Rezept kommt über „Neues Rezept“ oder über Claude dazu.": "Still empty. Add the first recipe with “New recipe” or via Claude.",
+  "In „{name}“ steht noch nichts.": "Nothing in “{name}” yet.",
+  "Kategorien und Geräte": "Categories and appliances",
+  "Suche fehlgeschlagen: {fehler}": "Search failed: {fehler}",
+  "Entwürfe": "Drafts",
+  "Eingang: 1 Foto": "Inbox: 1 photo",
+  "Eingang: {n} Fotos": "Inbox: {n} photos",
+  "Papierkorb": "Trash",
+  "1 Hinweis offen": "1 point to check",
+  "{n} Hinweise offen": "{n} points to check",
+  "Ohne Titel": "Untitled",
+  "vorbereiten {zeit}": "prep {zeit}",
+  "garen {zeit}": "cook {zeit}",
+  "ruhen {zeit}": "rest {zeit}",
+  "Quelle: {quelle}": "Source: {quelle}",
+  "Bild vergrößern": "Enlarge image",
+  "Zutaten": "Ingredients",
+  "Zubereitung": "Method",
+  "So geht’s": "Method",
+  "Noch keine Schritte.": "No steps yet.",
+  "Weniger": "Fewer",
+  "Mehr": "More",
+  "wie im Rezept": "as in the recipe",
+  "Noch keine Zutaten.": "No ingredients yet.",
+  "Seite öffnen": "Open page",
+  "zuletzt {datum}": "last on {datum}",
+  "noch nie": "never yet",
+  "kasten::Zum Rezept": "About this recipe",
+  "Erfasst": "Added",
+  "Geändert": "Changed",
+  "Quelle": "Source",
+  "Gekocht": "Cooked",
+  "Zu prüfen": "To check",
+  "1 Hinweis": "1 point",
+  "{n} Hinweise": "{n} points",
+  "Kochmodus": "Cooking mode",
+  "Auf die Einkaufsliste": "Add to shopping list",
+  "Drucken": "Print",
+  "Bearbeiten": "Edit",
+  "Alles bestätigen": "Confirm all",
+  "Original ansehen": "View original",
+  "In den Papierkorb": "Move to trash",
+  "Der Eingang ist leer.": "The inbox is empty.",
+  "Foto": "Photo",
+  "über Signal": "via Signal",
+  "abgelegt": "photo only",
+  "von Claude": "from Claude",
+  "per KI": "via AI",
+  "Mit KI auslesen": "Read with AI",
+  "Ausfüllen": "Fill in",
+  "Hier liegt, was aussortiert wurde. Es lässt sich wiederherstellen.": "This is where discarded recipes end up. They can be restored.",
+  "Der Papierkorb ist leer.": "The trash is empty.",
+  "weggelegt am {datum}": "discarded on {datum}",
+  "Wiederherstellen": "Restore",
+  "Endgültig löschen": "Delete permanently",
+  "Nur lesen": "Read only",
+  "Mit diesem Zugang lassen sich Rezepte ansehen, aber nicht anlegen oder ändern.": "With this account you can view recipes but not add or change them.",
+  "Vorlage zum Abtippen. Antippen vergrößert.": "Original to copy from. Tap to enlarge.",
+  "Neues Rezept": "New recipe",
+  "Rezept ausfüllen": "Fill in recipe",
+  "Rezept bearbeiten": "Edit recipe",
+  "‹ Eingang": "‹ Inbox",
+  "‹ Zum Rezept": "‹ Back to recipe",
+  "Schritte": "Steps",
+  "Grunddaten": "Details",
+  "Bilder & Notizen": "Pictures & notes",
+  "‹ Zurück": "‹ Back",
+  "Weiter ›": "Next ›",
+  "Abbrechen": "Cancel",
+  "<span class=\"lang\">Als </span>Entwurf<span class=\"lang\"> speichern</span>": "<span class=\"lang\">Save as </span>Draft",
+  "Speichern": "Save",
+  "Titel": "Title",
+  "z. B. Omas Apfelkuchen": "e.g. Grandma's apple cake",
+  "Untertitel": "Subtitle",
+  "z. B. mit Streuseln": "e.g. with crumble topping",
+  "Kategorie": "Category",
+  "– bitte wählen –": "– please choose –",
+  "Schwierigkeit": "Difficulty",
+  "Portionen": "Servings",
+  "Anzahl": "Number",
+  "Personen, Springform Ø 26 cm …": "people, 26 cm springform tin …",
+  "Einheit": "Unit",
+  "Zeiten in Minuten": "Times in minutes",
+  "Vorbereiten": "Preparation",
+  "Garen von – bis": "Cooking from – to",
+  "Garen von": "Cooking from",
+  "Garen bis": "Cooking to",
+  "Ruhen": "Resting",
+  "Geräte": "Appliances",
+  "Geräte aus den Schritten kommen beim Speichern von selbst dazu.": "Appliances used in the steps are added automatically when you save.",
+  "Art": "Type",
+  "Text": "Text",
+  "z. B. Omas Kochbuch, S. 34": "e.g. Grandma's cookbook, p. 34",
+  "Adresse (Webseite)": "Address (website)",
+  "Gruppe": "Group",
+  "Menge": "Amount",
+  "bis": "to",
+  "Menge bis": "Amount to",
+  "Zutat": "Ingredient",
+  "Mehl": "flour",
+  "Notiz": "Note",
+  "z. B. zimmerwarm": "e.g. at room temperature",
+  "Nach oben": "Move up",
+  "Nach unten": "Move down",
+  "Zeile entfernen": "Remove line",
+  "+ Zeile": "+ Line",
+  "Zutaten als Text einfügen": "Paste ingredients as text",
+  "Für den Teig:&#10;200 g Mehl&#10;½–1 TL Zimt&#10;2 Eier (M)": "For the dough:&#10;200 g flour&#10;½–1 tsp cinnamon&#10;2 eggs (medium)",
+  "Zerlegen und übernehmen": "Split and add",
+  "Eine Zutat pro Zeile. Eine Zeile mit Doppelpunkt am Ende beginnt eine neue Gruppe.": "One ingredient per line. A line ending with a colon starts a new group.",
+  "Was passiert": "What happens",
+  "Gerät": "Appliance",
+  "ohne Gerät": "no appliance",
+  "Schritt entfernen": "Remove step",
+  "+ Schritt": "+ Step",
+  "Dauer Min. von – bis": "Time (min) from – to",
+  "Dauer von": "Time from",
+  "Dauer bis": "Time to",
+  "Temperatur °C": "Temperature °C",
+  "Betriebsart": "Mode",
+  "Ebene": "Shelf",
+  "Kerntemperatur °C": "Core temperature °C",
+  "Rührelement": "Tool",
+  "oder Aufsatz": "or attachment",
+  "Einsatz": "Insert",
+  "maschine::Stufe": "Speed",
+  "Zone": "Zone",
+  "Stufe": "Level",
+  "Bilder": "Pictures",
+  "Foto aufnehmen": "Take photo",
+  "Datei wählen": "Choose file",
+  "JPEG, PNG, HEIC, WebP oder PDF, bis 15 MB je Datei. Ortsangaben im Foto werden entfernt.": "JPEG, PNG, HEIC, WebP or PDF, up to 15 MB per file. Location data is removed from photos.",
+  "Notizen": "Notes",
+  "Notiz entfernen": "Remove note",
+  "Noch keine Notizen.": "No notes yet.",
+  "Neue Notiz von {person}": "New note from {person}",
+  "Neue Notiz": "New note",
+  "z. B. 20 % weniger Zucker reicht": "e.g. 20% less sugar is plenty",
+  "Notiz hinzufügen": "Add note",
+  "Art des Bildes": "Type of picture",
+  " · wird entfernt": " · will be removed",
+  "Behalten": "Keep",
+  "Entfernen": "Remove",
+  "lädt hoch": "uploading",
+  "Ausblenden": "Dismiss",
+  "Noch keine Bilder.": "No pictures yet.",
+  "Da war nichts zum Übernehmen.": "There was nothing to add.",
+  "1 Zeile übernommen. Bitte kurz prüfen.": "1 line added. Please give it a quick check.",
+  "{n} Zeilen übernommen. Bitte kurz prüfen.": "{n} lines added. Please give them a quick check.",
+  "Bitte warten, bis alle Bilder hochgeladen sind.": "Please wait until all pictures have been uploaded.",
+  "Eine Angabe fehlt noch oder passt nicht.": "One entry is still missing or doesn't fit.",
+  "{n} Angaben fehlen noch oder passen nicht.": "{n} entries are still missing or don't fit.",
+  "Als Entwurf gespeichert.": "Saved as draft.",
+  "Gespeichert.": "Saved.",
+  "Speichern hat nicht geklappt: {fehler}": "Saving didn't work: {fehler}",
+  "Änderungen verwerfen?": "Discard changes?",
+  "Was du hier eingetragen hast, geht verloren.": "What you've entered here will be lost.",
+  "Weiter bearbeiten": "Keep editing",
+  "Verwerfen": "Discard",
+  "Hochladen fehlgeschlagen ({status}).": "Upload failed ({status}).",
+  "Unerwartete Antwort beim Hochladen.": "Unexpected response while uploading.",
+  "{name}: größer als 15 MB.": "{name}: larger than 15 MB.",
+  "{name}: kein Bild und kein PDF.": "{name}: neither a picture nor a PDF.",
+  "PDF öffnen": "Open PDF",
+  "Schließen": "Close",
+  "„Mit KI auslesen“ macht daraus einen Entwurf zum Prüfen, oder du füllst es selbst aus.": "“Read with AI” turns it into a draft for you to check, or you can fill it in yourself.",
+  "Ein KI-Assistent (z. B. Claude) arbeitet den Eingang per MCP ab, oder du füllst es selbst aus.": "An AI assistant (e.g. Claude) works through the inbox via MCP, or you can fill it in yourself.",
+  "Ohne KI-Anbindung füllst du Rezepte selbst aus (Einstellungen der Integration → KI-Anbindung).": "Without an AI connection you fill in recipes yourself (integration settings → AI connection).",
+  "KI liest …": "AI is reading …",
+  "Entwurf fertig. Bitte prüfen.": "Draft ready. Please check it.",
+  "Rezept aus Text": "Recipe from text",
+  "Zutaten und Zubereitung einfügen, z. B. von einer Webseite kopiert. Die KI macht daraus einen Entwurf mit deinen Geräten.": "Paste the ingredients and method, e.g. copied from a website. The AI turns it into a draft using your appliances.",
+  "Rezepttext": "Recipe text",
+  "Entwurf erstellen": "Create draft",
+  "Bitte etwas mehr Rezepttext einfügen.": "Please paste a bit more recipe text.",
+  "Liegt im Eingang": "Now in the inbox",
+  "Zum Eingang": "Go to inbox",
+  "Gut so": "All good",
+  "Keine Zeit zum Abtippen? Foto machen, ablegen, fertig. Es landet im Eingang.": "No time to type it up? Take a photo, add it, done. It lands in the inbox.",
+  "Titel (wenn bekannt)": "Title (if known)",
+  "z. B. Tante Gerdas Linzer Torte": "e.g. Aunt Gerda's Linzer torte",
+  "Ablegen": "Add to inbox",
+  "Ablegen hat nicht geklappt: {fehler}": "Adding to the inbox didn't work: {fehler}",
+  "Schön. Magst du es bewerten? Das ist freiwillig.": "Lovely. Would you like to rate it? That's optional.",
+  "1 von 5 Sternen": "1 of 5 stars",
+  "{n} von 5 Sternen": "{n} of 5 stars",
+  "{n} von 5": "{n} of 5",
+  "Ohne Bewertung": "Without rating",
+  "Eingetragen. Guten Appetit.": "Noted. Enjoy your meal.",
+  "Das hat nicht geklappt: {fehler}": "That didn't work: {fehler}",
+  "Alles bestätigen?": "Confirm all?",
+  "Die Hinweise „unsicher“ und „ergänzt“ verschwinden. Prüf vorher kurz, ob alles stimmt.": "The “unsure” and “added” marks will disappear. Quickly check beforehand that everything is right.",
+  "Bestätigen": "Confirm",
+  "Bestätigt.": "Confirmed.",
+  "Bestätigen hat nicht geklappt: {fehler}": "Confirming didn't work: {fehler}",
+  "In den Papierkorb?": "Move to trash?",
+  "„{titel}“ kommt in den Papierkorb und lässt sich dort wiederherstellen.": "“{titel}” goes to the trash and can be restored from there.",
+  "Liegt im Papierkorb.": "Moved to trash.",
+  "Wiederhergestellt.": "Restored.",
+  "Wiederherstellen hat nicht geklappt: {fehler}": "Restoring didn't work: {fehler}",
+  "Endgültig löschen?": "Delete permanently?",
+  "„{titel}“ wird mit allen Bildern gelöscht. Das lässt sich nicht rückgängig machen.": "“{titel}” will be deleted with all its pictures. This cannot be undone.",
+  "Gelöscht.": "Deleted.",
+  "Löschen hat nicht geklappt: {fehler}": "Deleting didn't work: {fehler}",
+  "Rezept": "Recipe",
+  "{n} Posten auf die Liste": "Add {n} items to the list",
+  "eins::{n} Posten auf die Liste": "Add 1 item to the list",
+  "Liste": "List",
+  "Liste: {liste}": "List: {liste}",
+  "Im Rezept stehen keine Zutaten.": "The recipe has no ingredients.",
+  "{n} Posten auf der Einkaufsliste": "{n} items added to the shopping list",
+  "eins::{n} Posten auf der Einkaufsliste": "1 item added to the shopping list",
+  "{n} Posten auf der Liste „{liste}“": "{n} items added to the list “{liste}”",
+  "eins::{n} Posten auf der Liste „{liste}“": "1 item added to the list “{liste}”",
+  "für {wen}": "for {wen}",
+  "Drucken hat nicht geklappt: {fehler}": "Printing didn't work: {fehler}",
+  "Fertig": "Done",
+  "Schritt {i}": "Step {i}",
+  "Schritt {i} von {n}": "Step {i} of {n}",
+  "Zum Rezept": "To the recipe",
+  "Los geht’s ›": "Let's go ›",
+  "Fertig ✓": "Done ✓",
+  "Kochmodus beenden ✕": "Exit cooking mode ✕",
+  "Zurück": "Back",
+  "Antippen hakt eine Zutat ab.": "Tap an ingredient to tick it off.",
+  "Fertig – guten Appetit": "Done – enjoy your meal",
+  "Wenn es geschmeckt hat: „Gekocht“ trägt es im Kochbuch ein.": "If you enjoyed it: “Cooked” records it in the cookbook.",
+  "Zurück zum Rezept": "Back to the recipe",
+  "Timer {dauer}": "Timer {dauer}",
+  "Bildschirm bleibt evtl. nicht an": "The screen may not stay on",
+  "Kochbuch-Timer": "Cookbook timer",
+  "Zeit ist um": "Time's up",
+  "OK": "OK",
+  "läuft": "running",
+  "angehalten": "paused",
+  "Stopp": "Stop",
+  "Timer läuft: {dauer}": "Timer running: {dauer}",
+  "Vorlage": "Original",
+  "Bild": "Picture",
+};
 
 // ------------------------------------------------------------------ Seite
 
@@ -953,7 +1324,13 @@ class KochbuchPanel extends HTMLElement {
   set hass(hass) {
     const erster = !this._hass;
     this._hass = hass;
+    const sp = spracheAus(hass);
+    const gewechselt = sp.sprache !== SPRACHE || sp.gebiet !== GEBIET_EN;
+    SPRACHE = sp.sprache;
+    GEBIET_EN = sp.gebiet;
+    this.toggleAttribute("englisch", SPRACHE !== "de");
     if (!this._gerendert) this._shellZeichnen();
+    else if (gewechselt && !erster) this._spracheGewechselt();
     this._kopfAktualisieren();
     if (erster) {
       this._statusLaden();
@@ -994,14 +1371,36 @@ class KochbuchPanel extends HTMLElement {
 
   // ---------------- Rahmen
 
+  // Sprache des Frontends geändert, während die Seite offen ist: Rahmen und Ansicht neu beschriften.
+  _spracheGewechselt() {
+    const root = this.shadowRoot;
+    const haus = root.querySelector(".kopf .haus");
+    if (haus) haus.setAttribute("aria-label", t("Zur Übersicht"));
+    const feld = root.querySelector(".suche input");
+    if (feld) {
+      feld.placeholder = t("Suchen: Titel, Zutat, Notiz …");
+      feld.setAttribute("aria-label", t("Rezepte durchsuchen"));
+    }
+    this._ueberschriftSetzen();
+    if (this._koch) {
+      this._timerSchluessel = null;
+      this._kochInhaltZeichnen();
+      this._timerAktualisieren();
+    } else if (this._form) {
+      this._editorZeichnen();
+    } else {
+      this._routeAnwenden(true);
+    }
+  }
+
   _shellZeichnen() {
     this.shadowRoot.innerHTML = `
       <style>${STIL}</style>
       <header class="kopf">
         <span class="menue" hidden></span>
-        <a class="haus" href="${BASIS}" data-weg="${BASIS}" aria-label="Zur Übersicht">${HAUS}</a>
-        <div class="kopftext"><h1>Kochbuch</h1><small class="gruss"></small></div>
-        <label class="suche" hidden><input type="search" placeholder="Suchen: Titel, Zutat, Notiz …" aria-label="Rezepte durchsuchen" enterkeyhint="search"></label>
+        <a class="haus" href="${BASIS}" data-weg="${BASIS}" aria-label="${esc(t("Zur Übersicht"))}">${HAUS}</a>
+        <div class="kopftext"><h1>${esc(t("Kochbuch"))}</h1><small class="gruss"></small></div>
+        <label class="suche" hidden><input type="search" placeholder="${esc(t("Suchen: Titel, Zutat, Notiz …"))}" aria-label="${esc(t("Rezepte durchsuchen"))}" enterkeyhint="search"></label>
       </header>
       <div class="ansicht"></div>
       <div class="schicht"></div>
@@ -1059,7 +1458,7 @@ class KochbuchPanel extends HTMLElement {
 
   // Überschrift aus den Optionen der Integration (Einstellungen → Kochbuch → Konfigurieren).
   _ueberschrift() {
-    return (this._status && (this._status.ueberschrift || this._status.name)) || "Kochbuch";
+    return (this._status && (this._status.ueberschrift || this._status.name)) || t("Kochbuch");
   }
 
   _ueberschriftSetzen() {
@@ -1146,7 +1545,7 @@ class KochbuchPanel extends HTMLElement {
     if (w.ansicht !== "editor") this._form = null;
     if (w.ansicht !== "kochen") this._kochmodusVerlassen();
     this.toggleAttribute("kochmodus", w.ansicht === "kochen");
-    ziel.innerHTML = `<div class="laden">Einen Moment …</div>`;
+    ziel.innerHTML = `<div class="laden">${esc(t("Einen Moment …"))}</div>`;
     try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
     try {
       await this._statusBereit();
@@ -1157,18 +1556,18 @@ class KochbuchPanel extends HTMLElement {
       else if (w.ansicht === "eingang") await this._zeigeListe("eingang", nr, ziel);
       else if (w.ansicht === "papierkorb") await this._zeigeListe("papierkorb", nr, ziel);
       else if (w.ansicht === "kochen") await this._zeigeKochmodus(w, nr, ziel);
-      else ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>Diese Seite gibt es nicht</h2>
-        <p class="ruhig">Vielleicht ein alter Link. <a href="${BASIS}" data-weg="${BASIS}">Zur Übersicht</a></p></section>`;
+      else ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>${esc(t("Diese Seite gibt es nicht"))}</h2>
+        <p class="ruhig">${esc(t("Vielleicht ein alter Link."))} <a href="${BASIS}" data-weg="${BASIS}">${esc(t("Zur Übersicht"))}</a></p></section>`;
     } catch (err) {
       if (nr !== this._ladeNr) return;
       this.toggleAttribute("kochmodus", false);
-      ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>Das hat nicht geklappt</h2>
+      ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>${esc(t("Das hat nicht geklappt"))}</h2>
         <div class="fehler-hinweis">${esc(fehlerText(err))}</div>
-        <div class="knoepfe"><button class="knopf leise" data-aktion="neu-laden">Noch einmal versuchen</button></div></section>`;
+        <div class="knoepfe"><button class="knopf leise" data-aktion="neu-laden">${esc(t("Noch einmal versuchen"))}</button></div></section>`;
     }
   }
 
-  _pfad(text = "‹ Übersicht", filter = "", ziel = BASIS) {
+  _pfad(text = t("‹ Übersicht"), filter = "", ziel = BASIS) {
     return `<div class="pfad"><a href="${esc(ziel)}" data-weg="${esc(ziel)}"${filter ? ` data-filter="${esc(filter)}"` : ""}>${esc(text)}</a></div>`;
   }
 
@@ -1181,7 +1580,7 @@ class KochbuchPanel extends HTMLElement {
     this._liste = alle;
     this._eingangZahl = alle.filter((r) => r.status === "eingang").length;
     this._rezeptZahl = alle.filter((r) => r.status === "fertig").length;
-    this._setzeKopfZusatz(this._rezeptZahl === 1 ? "1 Rezept" : `${this._rezeptZahl} Rezepte`);
+    this._setzeKopfZusatz(this._rezeptZahl === 1 ? t("1 Rezept") : t("{n} Rezepte", { n: this._rezeptZahl }));
     const feld = this.shadowRoot.querySelector(".suche input");
     if (feld.value !== this._suchtext) feld.value = this._suchtext;
     if (this._suchtext) await this._suchen(nr);
@@ -1226,37 +1625,37 @@ class KochbuchPanel extends HTMLElement {
     const lasche = (wert, text, geraet) =>
       `<button class="lasche${geraet ? " geraet" : ""}${this._filter === wert ? " an" : ""}" data-aktion="filter" data-wert="${esc(wert)}"
         aria-pressed="${this._filter === wert}">${esc(text)}</button>`;
-    const laschen = lasche("alle", "Alle") + e.kategorien.map((k) => lasche(`k:${k}`, k)).join("")
+    const laschen = lasche("alle", t("Alle")) + e.kategorien.map((k) => lasche(`k:${k}`, kategorieName(k))).join("")
       + `<span class="trenner"></span>` + geraete.map((g) => lasche(`g:${g}`, g, true)).join("");
 
     const suche = !!this._suchtext.trim() && this._treffer;
     const basis = suche ? this._treffer : (this._liste || []);
     const fertig = basis.filter((r) => r.status === "fertig" && this._passtFilter(r));
     const entwuerfe = basis.filter((r) => r.status === "entwurf" && this._passtFilter(r));
-    const filterName = this._filter === "alle" ? "" : this._filter.slice(2);
-    const titel = suche ? `Gefunden: ${fertig.length + entwuerfe.length}` : filterName || "Alle Rezepte";
+    const filterName = this._filter === "alle" ? "" : this._filter.startsWith("k:") ? kategorieName(this._filter.slice(2)) : this._filter.slice(2);
+    const titel = suche ? t("Gefunden: {n}", { n: fertig.length + entwuerfe.length }) : filterName || t("Alle Rezepte");
     const knoepfe = this._darfBearbeiten
-      ? `<div class="knoepfe"><a class="knopf" href="${BASIS}/neu" data-weg="${BASIS}/neu">+ Neues Rezept</a>
-         <button class="knopf leise" data-aktion="foto-ablegen">Nur Foto ablegen</button>
-         ${this._kiImHaus() ? `<button class="knopf leise" data-aktion="ki-text">Rezept aus Text (KI)</button>` : ""}</div>` : "";
+      ? `<div class="knoepfe"><a class="knopf" href="${BASIS}/neu" data-weg="${BASIS}/neu">${esc(t("+ Neues Rezept"))}</a>
+         <button class="knopf leise" data-aktion="foto-ablegen">${esc(t("Nur Foto ablegen"))}</button>
+         ${this._kiImHaus() ? `<button class="knopf leise" data-aktion="ki-text">${esc(t("Rezept aus Text (KI)"))}</button>` : ""}</div>` : "";
     let leer = "";
     if (!fertig.length) {
-      if (suche) leer = `<p class="leer">Dazu steht nichts im Heft. Vielleicht ein anderes Wort?</p>`;
-      else if (!(this._liste || []).some((r) => r.status === "fertig")) leer = `<p class="leer">Noch leer. Das erste Rezept kommt über „Neues Rezept“ oder über Claude dazu.</p>`;
-      else leer = `<p class="leer">In „${esc(filterName)}“ steht noch nichts.</p>`;
+      if (suche) leer = `<p class="leer">${esc(t("Dazu steht nichts im Heft. Vielleicht ein anderes Wort?"))}</p>`;
+      else if (!(this._liste || []).some((r) => r.status === "fertig")) leer = `<p class="leer">${esc(t("Noch leer. Das erste Rezept kommt über „Neues Rezept“ oder über Claude dazu."))}</p>`;
+      else leer = `<p class="leer">${esc(t("In „{name}“ steht noch nichts.", { name: filterName }))}</p>`;
     }
     const ez = this._eingangZahl || 0;
     ziel.innerHTML = `
-      <nav class="laschen" aria-label="Kategorien und Geräte">${laschen}</nav>
+      <nav class="laschen" aria-label="${esc(t("Kategorien und Geräte"))}">${laschen}</nav>
       <section class="kladdenblatt">
         <div class="blattkopf"><h2>${esc(titel)}</h2>${knoepfe}</div>
-        ${this._suchFehler && suche ? `<div class="fehler-hinweis">Suche fehlgeschlagen: ${esc(this._suchFehler)}</div>` : ""}
+        ${this._suchFehler && suche ? `<div class="fehler-hinweis">${esc(t("Suche fehlgeschlagen: {fehler}", { fehler: this._suchFehler }))}</div>` : ""}
         ${fertig.length ? `<div class="zettel">${fertig.map((r) => this._kachel(r)).join("")}</div>` : leer}
-        ${entwuerfe.length ? `<h3>Entwürfe</h3><div class="zettel">${entwuerfe.map((r) => this._kachel(r)).join("")}</div>` : ""}
+        ${entwuerfe.length ? `<h3>${esc(t("Entwürfe"))}</h3><div class="zettel">${entwuerfe.map((r) => this._kachel(r)).join("")}</div>` : ""}
         ${ez && !suche ? `<a class="eingang-hinweis" href="${BASIS}/eingang" data-weg="${BASIS}/eingang">
             <span class="lose"></span>${ez > 1 ? `<span class="lose"></span>` : ""}${ez > 2 ? `<span class="lose"></span>` : ""}
-            <p><b>Eingang: ${ez} ${ez === 1 ? "Foto" : "Fotos"}</b><br>${esc(this._eingangText())}</p></a>` : ""}
-        <p class="fuss"><a href="${BASIS}/papierkorb" data-weg="${BASIS}/papierkorb">Papierkorb</a></p>
+            <p><b>${esc(ez === 1 ? t("Eingang: 1 Foto") : t("Eingang: {n} Fotos", { n: ez }))}</b><br>${esc(this._eingangText())}</p></a>` : ""}
+        <p class="fuss"><a href="${BASIS}/papierkorb" data-weg="${BASIS}/papierkorb">${esc(t("Papierkorb"))}</a></p>
       </section>`;
   }
 
@@ -1271,11 +1670,11 @@ class KochbuchPanel extends HTMLElement {
       teile.push([istZahl(r.portionen.menge) ? zahlDe(r.portionen.menge) : "", r.portionen.einheit || ""].join(" ").trim());
     }
     const offen = r.hinweise_offen > 0
-      ? `<span class="punkt" title="${esc(r.hinweise_offen)} ${r.hinweise_offen === 1 ? "Hinweis" : "Hinweise"} offen"></span>` : "";
-    const marke = r.status === "entwurf" ? `<span class="marke">Entwurf</span>` : "";
+      ? `<span class="punkt" title="${esc(r.hinweise_offen === 1 ? t("1 Hinweis offen") : t("{n} Hinweise offen", { n: r.hinweise_offen }))}"></span>` : "";
+    const marke = r.status === "entwurf" ? `<span class="marke">${esc(statusName("entwurf"))}</span>` : "";
     const ziel = `${BASIS}/rezept/${r.id}`;
     return `<a class="kachel" href="${esc(ziel)}" data-weg="${esc(ziel)}">${bild}${marke}${offen}
-      <b>${esc(r.titel || "Ohne Titel")}</b><small>${esc(teile.join(" · ") || " ")}</small></a>`;
+      <b>${esc(r.titel || t("Ohne Titel"))}</b><small>${esc(teile.join(" · ") || " ")}</small></a>`;
   }
 
   // ---------------- Rezept
@@ -1296,41 +1695,41 @@ class KochbuchPanel extends HTMLElement {
     const r = this._rezept, e = this._einst;
     const bild = bildWahl(r.bilder);
     const meta = [];
-    if (r.status === "entwurf") meta.push(`<span class="entwurf-marke">Entwurf</span>`);
-    if (r.kategorie) meta.push(`<span>${esc(r.kategorie)}</span>`);
+    if (r.status === "entwurf") meta.push(`<span class="entwurf-marke">${esc(statusName("entwurf"))}</span>`);
+    if (r.kategorie) meta.push(`<span>${esc(kategorieName(r.kategorie))}</span>`);
     const z = r.zeiten || {};
     const zeiten = [];
-    if (istZahl(z.vorbereiten_min)) zeiten.push(`vorbereiten ${spanne(z.vorbereiten_min)}`);
-    if (istZahl(z.garen_min)) zeiten.push(`garen ${spanne(z.garen_min, z.garen_bis_min)}`);
-    if (istZahl(z.ruhen_min)) zeiten.push(`ruhen ${spanne(z.ruhen_min)}`);
+    if (istZahl(z.vorbereiten_min)) zeiten.push(t("vorbereiten {zeit}", { zeit: spanne(z.vorbereiten_min) }));
+    if (istZahl(z.garen_min)) zeiten.push(t("garen {zeit}", { zeit: spanne(z.garen_min, z.garen_bis_min) }));
+    if (istZahl(z.ruhen_min)) zeiten.push(t("ruhen {zeit}", { zeit: spanne(z.ruhen_min) }));
     if (zeiten.length) meta.push(`<span>${esc(zeiten.join(", "))}</span>`);
-    if (r.schwierigkeit) meta.push(`<span>${esc(r.schwierigkeit)}</span>`);
+    if (r.schwierigkeit) meta.push(`<span>${esc(schwierigkeitName(r.schwierigkeit))}</span>`);
     const q = r.quelle || {};
-    if (q.text || q.art) meta.push(`<span>Quelle: ${esc(q.text || q.art)}</span>`);
+    if (q.text || q.art) meta.push(`<span>${esc(t("Quelle: {quelle}", { quelle: q.text || quellartName(q.art) }))}</span>`);
     const band = r.id % 2 === 0 ? `<div class="band"></div>` : "";
     const foto = bild
-      ? `<figure class="foto" data-aktion="bild-gross" data-bild="${esc(bild.id)}" role="button" tabindex="0" aria-label="Bild vergrößern">
+      ? `<figure class="foto" data-aktion="bild-gross" data-bild="${esc(bild.id)}" role="button" tabindex="0" aria-label="${esc(t("Bild vergrößern"))}">
            <i class="a"></i><i class="b"></i><img src="${esc(bild.url_gross)}" alt="${esc(r.titel)}"></figure>` : "";
     const schrittBilder = (r.bilder || []).filter((b) => b.art === "schritt" && b.url_klein);
     const notizen = (r.notizen || []).filter((n) => n && n.text);
-    ziel.innerHTML = this._pfad(r.kategorie ? `‹ ${r.kategorie}` : "‹ Übersicht", r.kategorie ? `k:${r.kategorie}` : "") + `
+    ziel.innerHTML = this._pfad(r.kategorie ? `‹ ${kategorieName(r.kategorie)}` : t("‹ Übersicht"), r.kategorie ? `k:${r.kategorie}` : "") + `
       <div class="rezept">
         <article class="heft${bild ? " mit-foto" : ""}">
           ${band}
-          <h2 class="titel">${esc(r.titel || "Ohne Titel")}</h2>
+          <h2 class="titel">${esc(r.titel || t("Ohne Titel"))}</h2>
           ${r.untertitel ? `<div class="untertitel">${esc(r.untertitel)}</div>` : ""}
           <div class="meta">${meta.join("")}</div>
           ${foto}
           <div class="spalten">
-            <section class="zutaten-spalte" aria-label="Zutaten">${this._zutatenHtml()}</section>
-            <section aria-label="Zubereitung">
-              <h3>So geht’s</h3>
-              ${(r.schritte || []).map((s, i) => this._schrittHtml(s, i, e)).join("") || `<p class="ruhig">Noch keine Schritte.</p>`}
+            <section class="zutaten-spalte" aria-label="${esc(t("Zutaten"))}">${this._zutatenHtml()}</section>
+            <section aria-label="${esc(t("Zubereitung"))}">
+              <h3>${esc(t("So geht’s"))}</h3>
+              ${(r.schritte || []).map((s, i) => this._schrittHtml(s, i, e)).join("") || `<p class="ruhig">${esc(t("Noch keine Schritte."))}</p>`}
               ${notizen.length ? `<div class="notizen">${notizen.map((n) => this._notizHtml(n)).join("")}</div>` : ""}
             </section>
           </div>
           ${schrittBilder.length ? `<div class="weitere">${schrittBilder.map((b) =>
-            `<button data-aktion="bild-gross" data-bild="${esc(b.id)}" aria-label="Bild vergrößern"><img src="${esc(b.url_klein)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+            `<button data-aktion="bild-gross" data-bild="${esc(b.id)}" aria-label="${esc(t("Bild vergrößern"))}"><img src="${esc(b.url_klein)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
         </article>
         <aside class="seite">${this._seitenkastenHtml()}</aside>
       </div>`;
@@ -1345,10 +1744,10 @@ class KochbuchPanel extends HTMLElement {
     if (basis) {
       const schritt = basis < 1 || this._portionen < 1 ? 0.5 : 1;
       kopf = `<div class="portionen">
-        <button data-aktion="portion" data-wert="${-schritt}" aria-label="Weniger" ${this._portionen - schritt <= 0 ? "disabled" : ""}>−</button>
+        <button data-aktion="portion" data-wert="${-schritt}" aria-label="${esc(t("Weniger"))}" ${this._portionen - schritt <= 0 ? "disabled" : ""}>−</button>
         <b>${esc(zahlDe(this._portionen))}</b> ${esc(p.einheit || "")}
-        <button data-aktion="portion" data-wert="${schritt}" aria-label="Mehr">+</button>
-        ${faktor !== 1 ? `<button class="zurueck" data-aktion="portion-zurueck">wie im Rezept</button>` : ""}</div>`;
+        <button data-aktion="portion" data-wert="${schritt}" aria-label="${esc(t("Mehr"))}">+</button>
+        ${faktor !== 1 ? `<button class="zurueck" data-aktion="portion-zurueck">${esc(t("wie im Rezept"))}</button>` : ""}</div>`;
     } else if (p.einheit) {
       kopf = `<div class="portionen">${esc(p.einheit)}</div>`;
     }
@@ -1360,14 +1759,14 @@ class KochbuchPanel extends HTMLElement {
       }
       const h = z.hinweis && z.hinweis.art ? z.hinweis : null;
       const unsicher = h && h.art === "unsicher";
-      const schild = h ? `<span class="schild${h.art === "ergänzt" ? " ergaenzt" : ""}">${esc(h.art)}</span>` : "";
+      const schild = h ? `<span class="schild${h.art === "ergänzt" ? " ergaenzt" : ""}">${esc(hinweisName(h.art))}</span>` : "";
       html += `<div class="zutat${unsicher ? " ist-unsicher" : ""}"${h && h.text ? ` title="${esc(h.text)}"` : ""}>
         <span class="m">${esc(zutatMenge(z, faktor))}</span>
         <span class="n">${esc(z.name)}${z.notiz ? `<span class="nz">, ${esc(z.notiz)}</span>` : ""}${schild}</span></div>`;
       if (h && h.text) html += `<div class="hinweistext" title="${esc(h.text)}">${esc(h.text)}</div>`;
     }
-    if (!(r.zutaten || []).length) html += `<p class="ruhig">Noch keine Zutaten.</p>`;
-    return `<h3>Zutaten</h3>${html}`;
+    if (!(r.zutaten || []).length) html += `<p class="ruhig">${esc(t("Noch keine Zutaten."))}</p>`;
+    return `<h3>${esc(t("Zutaten"))}</h3>${html}`;
   }
 
   _schrittHtml(s, i, e) {
@@ -1378,7 +1777,7 @@ class KochbuchPanel extends HTMLElement {
       stempel = ` <span class="stempel${h && h.art === "ergänzt" ? " ergaenzt" : ""}">${d.teile.map(esc).join(" · ")}${d.fehlt ? ` · <span class="fehlt">${esc(d.fehlt)}</span>` : ""}</span>`;
     }
     const unsicher = h && h.art === "unsicher";
-    const schild = h && (unsicher || !stempel) ? `<span class="schild${h.art === "ergänzt" ? " ergaenzt" : ""}">${esc(h.art)}</span>` : "";
+    const schild = h && (unsicher || !stempel) ? `<span class="schild${h.art === "ergänzt" ? " ergaenzt" : ""}">${esc(hinweisName(h.art))}</span>` : "";
     return `<p class="schritt"${h && h.text ? ` title="${esc(h.text)}"` : ""}><span class="nr">${esc(s.nr || i + 1)}.</span>`
       + `<span class="${unsicher ? "unsicher" : ""}">${esc(s.text)}</span>${stempel}${schild}`
       + `${h && h.text ? `<span class="hinweistext" style="display:block">${esc(h.text)}</span>` : ""}</p>`;
@@ -1407,30 +1806,30 @@ class KochbuchPanel extends HTMLElement {
     const erfasst = [r.erstellt_von || (r.herkunft === "claude" ? "Claude" : ""), datum(r.erstellt_am)].filter(Boolean).join(", ");
     const q = r.quelle || {};
     const url = sichereUrl(q.url);
-    let quelle = esc([q.art, q.text].filter(Boolean).join(": ") || "–");
-    if (url) quelle += `<br><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Seite öffnen</a>`;
+    let quelle = esc([quellartName(q.art), q.text].filter(Boolean).join(": ") || "–");
+    if (url) quelle += `<br><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("Seite öffnen"))}</a>`;
     const g = r.gekocht || {};
     const gekocht = g.anzahl
-      ? `${esc(g.anzahl)}× · zuletzt ${esc(datum(g.zuletzt))}${g.zuletzt_von ? ` (${esc(g.zuletzt_von)})` : ""}` : "noch nie";
+      ? `${esc(g.anzahl)}× · ${esc(t("zuletzt {datum}", { datum: datum(g.zuletzt) }))}${g.zuletzt_von ? ` (${esc(g.zuletzt_von)})` : ""}` : esc(t("noch nie"));
     const originale = (r.bilder || []).filter((b) => b.art === "original");
     const darf = this._darfBearbeiten;
-    let html = `<h2>Zum Rezept</h2>`;
-    if (erfasst) html += zeile("Erfasst", esc(erfasst));
+    let html = `<h2>${esc(t("Zum Rezept", null, "kasten"))}</h2>`;
+    if (erfasst) html += zeile(t("Erfasst"), esc(erfasst));
     if (r.geaendert_am && r.geaendert_am !== r.erstellt_am) {
-      html += zeile("Geändert", esc([r.geaendert_von, datum(r.geaendert_am)].filter(Boolean).join(", ")));
+      html += zeile(t("Geändert"), esc([r.geaendert_von, datum(r.geaendert_am)].filter(Boolean).join(", ")));
     }
-    html += zeile("Quelle", quelle);
-    html += `<div class="zeile gekocht-zeile"><span>Gekocht</span><span>${gekocht}</span></div>`;
-    if (r.hinweise_offen > 0) html += zeile("Zu prüfen", `${esc(r.hinweise_offen)} ${r.hinweise_offen === 1 ? "Hinweis" : "Hinweise"}`, "hinweise");
+    html += zeile(t("Quelle"), quelle);
+    html += `<div class="zeile gekocht-zeile"><span>${esc(t("Gekocht"))}</span><span>${gekocht}</span></div>`;
+    if (r.hinweise_offen > 0) html += zeile(t("Zu prüfen"), esc(r.hinweise_offen === 1 ? t("1 Hinweis") : t("{n} Hinweise", { n: r.hinweise_offen })), "hinweise");
     html += `<div class="knoepfe">
-      <button class="knopf" data-aktion="gekocht">Gekocht</button>
-      <button class="knopf gruen" data-aktion="kochmodus">Kochmodus</button>
-      <button class="knopf leise" data-aktion="einkaufsliste">Auf die Einkaufsliste</button>
-      <button class="knopf leise" data-aktion="drucken">Drucken</button>
-      ${darf ? `<a class="knopf leise" href="${BASIS}/bearbeiten/${r.id}" data-weg="${BASIS}/bearbeiten/${r.id}">Bearbeiten</a>` : ""}
-      ${darf && r.hinweise_offen > 0 ? `<button class="knopf leise" data-aktion="bestaetigen">Alles bestätigen</button>` : ""}
-      ${originale.length ? `<button class="knopf leise" data-aktion="originale">Original ansehen</button>` : ""}
-      ${darf ? `<button class="knopf warn" data-aktion="papierkorb" data-id="${esc(r.id)}" data-titel="${esc(r.titel)}">In den Papierkorb</button>` : ""}
+      <button class="knopf" data-aktion="gekocht">${esc(t("Gekocht"))}</button>
+      <button class="knopf gruen" data-aktion="kochmodus">${esc(t("Kochmodus"))}</button>
+      <button class="knopf leise" data-aktion="einkaufsliste">${esc(t("Auf die Einkaufsliste"))}</button>
+      <button class="knopf leise" data-aktion="drucken">${esc(t("Drucken"))}</button>
+      ${darf ? `<a class="knopf leise" href="${BASIS}/bearbeiten/${r.id}" data-weg="${BASIS}/bearbeiten/${r.id}">${esc(t("Bearbeiten"))}</a>` : ""}
+      ${darf && r.hinweise_offen > 0 ? `<button class="knopf leise" data-aktion="bestaetigen">${esc(t("Alles bestätigen"))}</button>` : ""}
+      ${originale.length ? `<button class="knopf leise" data-aktion="originale">${esc(t("Original ansehen"))}</button>` : ""}
+      ${darf ? `<button class="knopf warn" data-aktion="papierkorb" data-id="${esc(r.id)}" data-titel="${esc(r.titel)}">${esc(t("In den Papierkorb"))}</button>` : ""}
     </div>`;
     return html;
   }
@@ -1444,27 +1843,27 @@ class KochbuchPanel extends HTMLElement {
     const darf = this._darfBearbeiten;
     let kopf, leer, posten;
     if (art === "eingang") {
-      kopf = `<div class="blattkopf"><h2>Eingang</h2>${darf ? `<div class="knoepfe"><button class="knopf leise" data-aktion="foto-ablegen">Nur Foto ablegen</button></div>` : ""}</div>
+      kopf = `<div class="blattkopf"><h2>${esc(statusName("eingang"))}</h2>${darf ? `<div class="knoepfe"><button class="knopf leise" data-aktion="foto-ablegen">${esc(t("Nur Foto ablegen"))}</button></div>` : ""}</div>
         <p class="ruhig">${esc(this._eingangText())}</p>`;
-      leer = `<p class="leer">Der Eingang ist leer.</p>`;
+      leer = `<p class="leer">${esc(t("Der Eingang ist leer."))}</p>`;
       posten = (r) => `<div class="posten">
-        <div class="vorschau">${r.bild && r.bild.url_klein ? `<img src="${esc(r.bild.url_klein)}" alt="" loading="lazy">` : "Foto"}</div>
-        <div class="text"><b>${esc(r.titel || "Ohne Titel")}</b>
-          <small>${esc([datum(r.geaendert_am), HERKUNFT[r.herkunft] || ""].filter(Boolean).join(" · "))}</small></div>
-        ${darf ? `<div class="knoepfe">${this._kiImHaus() ? `<button class="knopf gruen" data-aktion="ki-auslesen" data-id="${esc(r.id)}">Mit KI auslesen</button>` : ""}
-          <a class="knopf" href="${BASIS}/bearbeiten/${r.id}" data-weg="${BASIS}/bearbeiten/${r.id}">Ausfüllen</a>
-          <button class="knopf warn" data-aktion="papierkorb" data-id="${esc(r.id)}" data-titel="${esc(r.titel || "Ohne Titel")}">In den Papierkorb</button></div>` : ""}
+        <div class="vorschau">${r.bild && r.bild.url_klein ? `<img src="${esc(r.bild.url_klein)}" alt="" loading="lazy">` : esc(t("Foto"))}</div>
+        <div class="text"><b>${esc(r.titel || t("Ohne Titel"))}</b>
+          <small>${esc([datum(r.geaendert_am), HERKUNFT[r.herkunft] ? t(HERKUNFT[r.herkunft]) : ""].filter(Boolean).join(" · "))}</small></div>
+        ${darf ? `<div class="knoepfe">${this._kiImHaus() ? `<button class="knopf gruen" data-aktion="ki-auslesen" data-id="${esc(r.id)}">${esc(t("Mit KI auslesen"))}</button>` : ""}
+          <a class="knopf" href="${BASIS}/bearbeiten/${r.id}" data-weg="${BASIS}/bearbeiten/${r.id}">${esc(t("Ausfüllen"))}</a>
+          <button class="knopf warn" data-aktion="papierkorb" data-id="${esc(r.id)}" data-titel="${esc(r.titel || t("Ohne Titel"))}">${esc(t("In den Papierkorb"))}</button></div>` : ""}
       </div>`;
     } else {
-      kopf = `<div class="blattkopf"><h2>Papierkorb</h2></div>
-        <p class="ruhig">Hier liegt, was aussortiert wurde. Es lässt sich wiederherstellen.</p>`;
-      leer = `<p class="leer">Der Papierkorb ist leer.</p>`;
+      kopf = `<div class="blattkopf"><h2>${esc(statusName("papierkorb"))}</h2></div>
+        <p class="ruhig">${esc(t("Hier liegt, was aussortiert wurde. Es lässt sich wiederherstellen."))}</p>`;
+      leer = `<p class="leer">${esc(t("Der Papierkorb ist leer."))}</p>`;
       posten = (r) => `<div class="posten">
         <div class="vorschau">${r.bild && r.bild.url_klein ? `<img src="${esc(r.bild.url_klein)}" alt="" loading="lazy">` : HAUS}</div>
-        <div class="text"><b>${esc(r.titel || "Ohne Titel")}</b><small>${r.geaendert_am ? `weggelegt am ${esc(datum(r.geaendert_am))}` : ""}</small></div>
+        <div class="text"><b>${esc(r.titel || t("Ohne Titel"))}</b><small>${r.geaendert_am ? esc(t("weggelegt am {datum}", { datum: datum(r.geaendert_am) })) : ""}</small></div>
         <div class="knoepfe">
-          ${darf ? `<button class="knopf leise" data-aktion="wiederherstellen" data-id="${esc(r.id)}">Wiederherstellen</button>` : ""}
-          ${this._darfLoeschen ? `<button class="knopf warn" data-aktion="loeschen" data-id="${esc(r.id)}" data-titel="${esc(r.titel || "Ohne Titel")}">Endgültig löschen</button>` : ""}
+          ${darf ? `<button class="knopf leise" data-aktion="wiederherstellen" data-id="${esc(r.id)}">${esc(t("Wiederherstellen"))}</button>` : ""}
+          ${this._darfLoeschen ? `<button class="knopf warn" data-aktion="loeschen" data-id="${esc(r.id)}" data-titel="${esc(r.titel || t("Ohne Titel"))}">${esc(t("Endgültig löschen"))}</button>` : ""}
         </div></div>`;
     }
     ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei">${kopf}
@@ -1476,8 +1875,8 @@ class KochbuchPanel extends HTMLElement {
 
   async _zeigeEditor(w, nr, ziel) {
     if (!this._darfBearbeiten) {
-      ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>Nur lesen</h2>
-        <p class="ruhig">Mit diesem Zugang lassen sich Rezepte ansehen, aber nicht anlegen oder ändern.</p></section>`;
+      ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>${esc(t("Nur lesen"))}</h2>
+        <p class="ruhig">${esc(t("Mit diesem Zugang lassen sich Rezepte ansehen, aber nicht anlegen oder ändern."))}</p></section>`;
       return;
     }
     let f = this._formulare[w.key];
@@ -1503,27 +1902,27 @@ class KochbuchPanel extends HTMLElement {
     const fehlerSchritte = new Set(Object.keys(f.fehler).map(schrittVonFehler));
     const originale = f.bilder.filter((b) => b.art === "original");
     const vorlage = f.status === "eingang" && originale.length
-      ? `<div class="vorlage"><p>Vorlage zum Abtippen. Antippen vergrößert.</p><div class="bilder">${originale.map((b) => this._bildLink(b, 180)).join("")}</div></div>` : "";
-    const titel = f.id == null ? "Neues Rezept" : f.status === "eingang" ? "Rezept ausfüllen" : "Rezept bearbeiten";
-    const zurueck = f.id == null ? ["‹ Übersicht", BASIS] : f.status === "eingang" ? ["‹ Eingang", `${BASIS}/eingang`] : ["‹ Zum Rezept", `${BASIS}/rezept/${f.id}`];
+      ? `<div class="vorlage"><p>${esc(t("Vorlage zum Abtippen. Antippen vergrößert."))}</p><div class="bilder">${originale.map((b) => this._bildLink(b, 180)).join("")}</div></div>` : "";
+    const titel = f.id == null ? t("Neues Rezept") : f.status === "eingang" ? t("Rezept ausfüllen") : t("Rezept bearbeiten");
+    const zurueck = f.id == null ? [t("‹ Übersicht"), BASIS] : f.status === "eingang" ? [t("‹ Eingang"), `${BASIS}/eingang`] : [t("‹ Zum Rezept"), `${BASIS}/rezept/${f.id}`];
     ziel.innerHTML = this._pfad(zurueck[0], "", zurueck[1]) + vorlage + `
       <div class="dialog">
-        <nav class="fortschritt" aria-label="Schritte">${SCHRITTNAMEN.map((n, i) =>
+        <nav class="fortschritt" aria-label="${esc(t("Schritte"))}">${SCHRITTNAMEN.map((n, i) =>
           `<button data-aktion="schritt" data-wert="${i + 1}" class="${f.schritt === i + 1 ? "an" : ""}${fehlerSchritte.has(i + 1) ? " fehlerhaft" : ""}"
-            aria-current="${f.schritt === i + 1 ? "step" : "false"}"><span>${i + 1}</span>${esc(n)}</button>`).join("")}</nav>
+            aria-current="${f.schritt === i + 1 ? "step" : "false"}"><span>${i + 1}</span>${esc(t(n))}</button>`).join("")}</nav>
         <section class="formblatt">
-          <h2>${esc(titel)} · ${esc(SCHRITTNAMEN[f.schritt - 1])}</h2>
+          <h2>${esc(titel)} · ${esc(t(SCHRITTNAMEN[f.schritt - 1]))}</h2>
           <div class="form-meldung">${f.meldung ? `<div class="fehler-hinweis">${esc(f.meldung)}</div>` : ""}</div>
           <div class="schrittinhalt">${this._editorSchrittHtml()}</div>
         </section>
         <div class="leiste-unten">
           <div class="links">
-            <button class="knopf leise" data-aktion="zurueck-schritt" ${f.schritt === 1 ? "disabled" : ""}>‹ Zurück</button>
-            <button class="knopf leise" data-aktion="weiter-schritt" ${f.schritt === 4 ? "disabled" : ""}>Weiter ›</button>
+            <button class="knopf leise" data-aktion="zurueck-schritt" ${f.schritt === 1 ? "disabled" : ""}>${esc(t("‹ Zurück"))}</button>
+            <button class="knopf leise" data-aktion="weiter-schritt" ${f.schritt === 4 ? "disabled" : ""}>${esc(t("Weiter ›"))}</button>
           </div>
-          <button class="knopf warn" data-aktion="abbrechen">Abbrechen</button>
-          <button class="knopf leise" data-aktion="speichern" data-wert="entwurf"><span class="lang">Als </span>Entwurf<span class="lang"> speichern</span></button>
-          <button class="knopf gruen" data-aktion="speichern" data-wert="fertig">Speichern</button>
+          <button class="knopf warn" data-aktion="abbrechen">${esc(t("Abbrechen"))}</button>
+          <button class="knopf leise" data-aktion="speichern" data-wert="entwurf">${t("<span class=\"lang\">Als </span>Entwurf<span class=\"lang\"> speichern</span>")}</button>
+          <button class="knopf gruen" data-aktion="speichern" data-wert="fertig">${esc(t("Speichern"))}</button>
         </div>
       </div>
       <datalist id="einheiten">${this._einst.einheiten.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>`;
@@ -1533,7 +1932,7 @@ class KochbuchPanel extends HTMLElement {
     if (b.typ === "application/pdf" || !b.url_klein) {
       return b.url_gross ? `<a class="pdf" href="${esc(b.url_gross)}" target="_blank" rel="noopener noreferrer">PDF</a>` : `<span class="pdf">PDF</span>`;
     }
-    return `<button data-aktion="bild-gross" data-bild="${esc(b.id)}" aria-label="Bild vergrößern"><img src="${esc(b.url_klein)}" alt="" style="height:${hoehe}px"></button>`;
+    return `<button data-aktion="bild-gross" data-bild="${esc(b.id)}" aria-label="${esc(t("Bild vergrößern"))}"><img src="${esc(b.url_klein)}" alt="" style="height:${hoehe}px"></button>`;
   }
 
   _fe(pfad) {
@@ -1555,7 +1954,7 @@ class KochbuchPanel extends HTMLElement {
     if (wert && !werte.includes(wert)) werte.push(wert);
     return `<select data-f="${esc(pfad)}" class="${this._fk(pfad).trim()}"${opts.label ? ` aria-label="${esc(opts.label)}"` : ""}>
       <option value="">${esc(opts.leer || "–")}</option>
-      ${werte.map((o) => `<option value="${esc(o)}"${o === wert ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      ${werte.map((o) => `<option value="${esc(o)}"${o === wert ? " selected" : ""}>${esc(opts.anzeige ? opts.anzeige(o) : o)}</option>`).join("")}</select>`;
   }
 
   _editorSchrittHtml() {
@@ -1573,31 +1972,31 @@ class KochbuchPanel extends HTMLElement {
     const geraete = e.geraete.map((g) => `<label class="haken"><input type="checkbox" data-geraet="${esc(g.name)}"${f.geraete.includes(g.name) ? " checked" : ""}> ${esc(g.name)}</label>`).join("");
     return `
       <div class="raster">
-        ${feld("Titel", this._eingabeFeld("titel", f.titel, { platz: "z. B. Omas Apfelkuchen" }), "titel", true, true)}
-        ${feld("Untertitel", this._eingabeFeld("untertitel", f.untertitel, { platz: "z. B. mit Streuseln" }), null, true)}
-        ${feld("Kategorie", this._auswahl("kategorie", f.kategorie, e.kategorien, { leer: "– bitte wählen –" }))}
-        ${feld("Schwierigkeit", this._auswahl("schwierigkeit", f.schwierigkeit, e.schwierigkeiten))}
-        <div class="feld portionen-feld${this._fk("portionen_menge")}"><span>Portionen</span>
-          <div class="paar">${this._eingabeFeld("portionen_menge", f.portionen_menge, { zahl: true, platz: "4", label: "Anzahl" })}
-            ${this._eingabeFeld("portionen_einheit", f.portionen_einheit, { platz: "Personen, Springform Ø 26 cm …", label: "Einheit" })}</div>
+        ${feld(t("Titel"), this._eingabeFeld("titel", f.titel, { platz: t("z. B. Omas Apfelkuchen") }), "titel", true, true)}
+        ${feld(t("Untertitel"), this._eingabeFeld("untertitel", f.untertitel, { platz: t("z. B. mit Streuseln") }), null, true)}
+        ${feld(t("Kategorie"), this._auswahl("kategorie", f.kategorie, e.kategorien, { leer: t("– bitte wählen –"), anzeige: kategorieName }))}
+        ${feld(t("Schwierigkeit"), this._auswahl("schwierigkeit", f.schwierigkeit, e.schwierigkeiten, { anzeige: schwierigkeitName }))}
+        <div class="feld portionen-feld${this._fk("portionen_menge")}"><span>${esc(t("Portionen"))}</span>
+          <div class="paar">${this._eingabeFeld("portionen_menge", f.portionen_menge, { zahl: true, platz: "4", label: t("Anzahl") })}
+            ${this._eingabeFeld("portionen_einheit", f.portionen_einheit, { platz: t("Personen, Springform Ø 26 cm …"), label: t("Einheit") })}</div>
           ${this._fe("portionen_menge")}</div>
       </div>
-      <h3>Zeiten in Minuten</h3>
+      <h3>${esc(t("Zeiten in Minuten"))}</h3>
       <div class="raster">
-        ${feld("Vorbereiten", this._eingabeFeld("vorbereiten", f.vorbereiten, { zahl: true }), "vorbereiten")}
-        <div class="feld${this._fk("garen")}${this._fk("garen_bis")}"><span>Garen von – bis</span>
-          <div class="paar">${this._eingabeFeld("garen", f.garen, { zahl: true, label: "Garen von" })}<span class="bis">–</span>
-            ${this._eingabeFeld("garen_bis", f.garen_bis, { zahl: true, label: "Garen bis" })}</div>${this._fe("garen")}${this._fe("garen_bis")}</div>
-        ${feld("Ruhen", this._eingabeFeld("ruhen", f.ruhen, { zahl: true }), "ruhen")}
+        ${feld(t("Vorbereiten"), this._eingabeFeld("vorbereiten", f.vorbereiten, { zahl: true }), "vorbereiten")}
+        <div class="feld${this._fk("garen")}${this._fk("garen_bis")}"><span>${esc(t("Garen von – bis"))}</span>
+          <div class="paar">${this._eingabeFeld("garen", f.garen, { zahl: true, label: t("Garen von") })}<span class="bis">–</span>
+            ${this._eingabeFeld("garen_bis", f.garen_bis, { zahl: true, label: t("Garen bis") })}</div>${this._fe("garen")}${this._fe("garen_bis")}</div>
+        ${feld(t("Ruhen"), this._eingabeFeld("ruhen", f.ruhen, { zahl: true }), "ruhen")}
       </div>
-      <h3>Geräte</h3>
+      <h3>${esc(t("Geräte"))}</h3>
       <div class="gruppe-haken">${geraete}</div>
-      <p class="ruhig" style="margin:6px 0 0;font-size:.82rem">Geräte aus den Schritten kommen beim Speichern von selbst dazu.</p>
-      <h3>Quelle</h3>
+      <p class="ruhig" style="margin:6px 0 0;font-size:.82rem">${esc(t("Geräte aus den Schritten kommen beim Speichern von selbst dazu."))}</p>
+      <h3>${esc(t("Quelle"))}</h3>
       <div class="raster">
-        ${feld("Art", this._auswahl("quelle_art", f.quelle_art, e.quellarten))}
-        ${feld("Text", this._eingabeFeld("quelle_text", f.quelle_text, { platz: "z. B. Omas Kochbuch, S. 34" }))}
-        ${feld("Adresse (Webseite)", this._eingabeFeld("quelle_url", f.quelle_url, { typ: "url", platz: "https://…" }), "quelle_url")}
+        ${feld(t("Art"), this._auswahl("quelle_art", f.quelle_art, e.quellarten, { anzeige: quellartName }))}
+        ${feld(t("Text"), this._eingabeFeld("quelle_text", f.quelle_text, { platz: t("z. B. Omas Kochbuch, S. 34") }))}
+        ${feld(t("Adresse (Webseite)"), this._eingabeFeld("quelle_url", f.quelle_url, { typ: "url", platz: "https://…" }), "quelle_url")}
       </div>`;
   }
 
@@ -1609,30 +2008,30 @@ class KochbuchPanel extends HTMLElement {
       const fehler = ["menge", "menge_bis", "name"].map((k) => this._fe(`${p}.${k}`)).join("");
       const hat = ["menge", "menge_bis", "name"].some((k) => f.fehler[`${p}.${k}`]);
       return `<div class="zzeile${hat ? " zeile-fehler" : ""}">
-        <div class="z-feld z-gruppe" data-name="Gruppe">${this._eingabeFeld(`${p}.gruppe`, z.gruppe, { platz: "Gruppe", label: "Gruppe" })}</div>
-        <div class="z-feld" data-name="Menge">${this._eingabeFeld(`${p}.menge`, z.menge, { zahl: true, platz: "200", label: "Menge" })}</div>
-        <div class="z-feld" data-name="bis">${this._eingabeFeld(`${p}.menge_bis`, z.menge_bis, { zahl: true, platz: "bis", label: "Menge bis" })}</div>
-        <div class="z-feld" data-name="Einheit">${this._eingabeFeld(`${p}.einheit`, z.einheit, { liste: "einheiten", platz: "g", label: "Einheit" })}</div>
-        <div class="z-feld z-name" data-name="Zutat">${this._eingabeFeld(`${p}.name`, z.name, { platz: "Mehl", label: "Zutat" })}</div>
-        <div class="z-feld z-notiz" data-name="Notiz">${this._eingabeFeld(`${p}.notiz`, z.notiz, { platz: "z. B. zimmerwarm", label: "Notiz" })}</div>
+        <div class="z-feld z-gruppe" data-name="${esc(t("Gruppe"))}">${this._eingabeFeld(`${p}.gruppe`, z.gruppe, { platz: t("Gruppe"), label: t("Gruppe") })}</div>
+        <div class="z-feld" data-name="${esc(t("Menge"))}">${this._eingabeFeld(`${p}.menge`, z.menge, { zahl: true, platz: "200", label: t("Menge") })}</div>
+        <div class="z-feld" data-name="${esc(t("bis"))}">${this._eingabeFeld(`${p}.menge_bis`, z.menge_bis, { zahl: true, platz: t("bis"), label: t("Menge bis") })}</div>
+        <div class="z-feld" data-name="${esc(t("Einheit"))}">${this._eingabeFeld(`${p}.einheit`, z.einheit, { liste: "einheiten", platz: "g", label: t("Einheit") })}</div>
+        <div class="z-feld z-name" data-name="${esc(t("Zutat"))}">${this._eingabeFeld(`${p}.name`, z.name, { platz: t("Mehl"), label: t("Zutat") })}</div>
+        <div class="z-feld z-notiz" data-name="${esc(t("Notiz"))}">${this._eingabeFeld(`${p}.notiz`, z.notiz, { platz: t("z. B. zimmerwarm"), label: t("Notiz") })}</div>
         <div class="zeilenknoepfe">
-          <button class="mini" data-aktion="zutat-hoch" data-i="${i}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button class="mini" data-aktion="zutat-runter" data-i="${i}" aria-label="Nach unten" ${i === n - 1 ? "disabled" : ""}>↓</button>
-          <button class="mini weg" data-aktion="zutat-weg" data-i="${i}" aria-label="Zeile entfernen">✕</button>
+          <button class="mini" data-aktion="zutat-hoch" data-i="${i}" aria-label="${esc(t("Nach oben"))}" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="mini" data-aktion="zutat-runter" data-i="${i}" aria-label="${esc(t("Nach unten"))}" ${i === n - 1 ? "disabled" : ""}>↓</button>
+          <button class="mini weg" data-aktion="zutat-weg" data-i="${i}" aria-label="${esc(t("Zeile entfernen"))}">✕</button>
         </div>
-        ${z.hinweis && z.hinweis.art ? `<div class="zhinweis">${esc(z.hinweis.art)}${z.hinweis.text ? `: ${esc(z.hinweis.text)}` : ""}</div>` : ""}
+        ${z.hinweis && z.hinweis.art ? `<div class="zhinweis">${esc(hinweisName(z.hinweis.art))}${z.hinweis.text ? `: ${esc(z.hinweis.text)}` : ""}</div>` : ""}
         ${fehler ? `<div class="zhinweis">${fehler}</div>` : ""}
       </div>`;
     }).join("");
     return `
-      <div class="zkopf"><span>Gruppe</span><span>Menge</span><span>bis</span><span>Einheit</span><span>Zutat</span><span>Notiz</span><span></span></div>
+      <div class="zkopf"><span>${esc(t("Gruppe"))}</span><span>${esc(t("Menge"))}</span><span>${esc(t("bis"))}</span><span>${esc(t("Einheit"))}</span><span>${esc(t("Zutat"))}</span><span>${esc(t("Notiz"))}</span><span></span></div>
       <div class="zeilen">${zeilen}</div>
-      <div class="knoepfe" style="margin-top:10px"><button class="knopf leise" data-aktion="zutat-neu">+ Zeile</button></div>
+      <div class="knoepfe" style="margin-top:10px"><button class="knopf leise" data-aktion="zutat-neu">${esc(t("+ Zeile"))}</button></div>
       <details class="einfuegen"${f.einfuegenOffen ? " open" : ""}>
-        <summary>Zutaten als Text einfügen</summary>
-        <textarea data-f="einfuegeText" placeholder="Für den Teig:&#10;200 g Mehl&#10;½–1 TL Zimt&#10;2 Eier (M)">${esc(f.einfuegeText)}</textarea>
-        <div class="knoepfe"><button class="knopf leise" data-aktion="einfuegen">Zerlegen und übernehmen</button>
-          <span class="ruhig" style="font-size:.82rem">Eine Zutat pro Zeile. Eine Zeile mit Doppelpunkt am Ende beginnt eine neue Gruppe.</span></div>
+        <summary>${esc(t("Zutaten als Text einfügen"))}</summary>
+        <textarea data-f="einfuegeText" placeholder="${t("Für den Teig:&#10;200 g Mehl&#10;½–1 TL Zimt&#10;2 Eier (M)")}">${esc(f.einfuegeText)}</textarea>
+        <div class="knoepfe"><button class="knopf leise" data-aktion="einfuegen">${esc(t("Zerlegen und übernehmen"))}</button>
+          <span class="ruhig" style="font-size:.82rem">${esc(t("Eine Zutat pro Zeile. Eine Zeile mit Doppelpunkt am Ende beginnt eine neue Gruppe."))}</span></div>
         <div class="einfuegen-meldung ruhig"></div>
       </details>`;
   }
@@ -1647,21 +2046,21 @@ class KochbuchPanel extends HTMLElement {
       return `<div class="szeile${hat ? " zeile-fehler" : ""}">
         <div class="nr">${i + 1}.</div>
         <div class="inhalt">
-          <label class="feld${this._fk(`${p}.text`)}"><span>Was passiert</span>
+          <label class="feld${this._fk(`${p}.text`)}"><span>${esc(t("Was passiert"))}</span>
             <textarea data-f="${p}.text" rows="${Math.min(6, Math.max(2, Math.ceil(s.text.length / 70)))}">${esc(s.text)}</textarea>${this._fe(`${p}.text`)}</label>
-          <label class="feld" style="max-width:280px"><span>Gerät</span>${this._auswahl(`${p}.geraet`, s.geraet, namen, { leer: "ohne Gerät" })}</label>
+          <label class="feld" style="max-width:280px"><span>${esc(t("Gerät"))}</span>${this._auswahl(`${p}.geraet`, s.geraet, namen, { leer: t("ohne Gerät") })}</label>
           ${s.geraet ? this._geraetFelderHtml(s, p) : ""}
-          ${s.hinweis && s.hinweis.art ? `<div class="zhinweis">${esc(s.hinweis.art)}${s.hinweis.text ? `: ${esc(s.hinweis.text)}` : ""}</div>` : ""}
+          ${s.hinweis && s.hinweis.art ? `<div class="zhinweis">${esc(hinweisName(s.hinweis.art))}${s.hinweis.text ? `: ${esc(s.hinweis.text)}` : ""}</div>` : ""}
         </div>
         <div class="zeilenknoepfe">
-          <button class="mini" data-aktion="schritt-hoch" data-i="${i}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button class="mini" data-aktion="schritt-runter" data-i="${i}" aria-label="Nach unten" ${i === n - 1 ? "disabled" : ""}>↓</button>
-          <button class="mini weg" data-aktion="schritt-weg" data-i="${i}" aria-label="Schritt entfernen">✕</button>
+          <button class="mini" data-aktion="schritt-hoch" data-i="${i}" aria-label="${esc(t("Nach oben"))}" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="mini" data-aktion="schritt-runter" data-i="${i}" aria-label="${esc(t("Nach unten"))}" ${i === n - 1 ? "disabled" : ""}>↓</button>
+          <button class="mini weg" data-aktion="schritt-weg" data-i="${i}" aria-label="${esc(t("Schritt entfernen"))}">✕</button>
         </div>
       </div>`;
     }).join("");
     return `<div class="zeilen">${zeilen}</div>
-      <div class="knoepfe" style="margin-top:10px"><button class="knopf leise" data-aktion="schritt-neu">+ Schritt</button></div>`;
+      <div class="knoepfe" style="margin-top:10px"><button class="knopf leise" data-aktion="schritt-neu">${esc(t("+ Schritt"))}</button></div>`;
   }
 
   _geraetFelderHtml(s, p) {
@@ -1670,37 +2069,37 @@ class KochbuchPanel extends HTMLElement {
     const art = geraetArt(e, s.geraet, s);
     const feld = (name, inhalt, pfad, pflicht) =>
       `<label class="feld${pfad ? this._fk(pfad) : ""}"><span>${esc(name)}${pflicht ? " <em>*</em>" : ""}</span>${inhalt}${pfad ? this._fe(pfad) : ""}</label>`;
-    const dauerFeld = `<div class="feld${this._fk(`${p}.dauer`)}${this._fk(`${p}.dauer_bis`)}"><span>Dauer Min. von – bis</span>
-      <div class="paar">${this._eingabeFeld(`${p}.dauer`, s.dauer, { zahl: true, label: "Dauer von" })}<span class="bis">–</span>
-      ${this._eingabeFeld(`${p}.dauer_bis`, s.dauer_bis, { zahl: true, label: "Dauer bis" })}</div>${this._fe(`${p}.dauer`)}${this._fe(`${p}.dauer_bis`)}</div>`;
-    const temp = feld("Temperatur °C", this._eingabeFeld(`${p}.temperatur`, s.temperatur, { zahl: true }), `${p}.temperatur`);
+    const dauerFeld = `<div class="feld${this._fk(`${p}.dauer`)}${this._fk(`${p}.dauer_bis`)}"><span>${esc(t("Dauer Min. von – bis"))}</span>
+      <div class="paar">${this._eingabeFeld(`${p}.dauer`, s.dauer, { zahl: true, label: t("Dauer von") })}<span class="bis">–</span>
+      ${this._eingabeFeld(`${p}.dauer_bis`, s.dauer_bis, { zahl: true, label: t("Dauer bis") })}</div>${this._fe(`${p}.dauer`)}${this._fe(`${p}.dauer_bis`)}</div>`;
+    const temp = feld(t("Temperatur °C"), this._eingabeFeld(`${p}.temperatur`, s.temperatur, { zahl: true }), `${p}.temperatur`);
     let html;
     if (art === "ofen" || art === "dampf") {
       const ebenen = def.ebenen ? Array.from({ length: def.ebenen }, (_, i) => String(i + 1)) : null;
       const tHinweis = temperaturHinweis(e, s);
-      html = feld("Betriebsart", this._auswahl(`${p}.betriebsart`, s.betriebsart, def.betriebsarten || [], { leer: "– bitte wählen –" }), `${p}.betriebsart`, true)
-        + `<label class="feld${this._fk(`${p}.temperatur`)}"><span>Temperatur °C</span>${this._eingabeFeld(`${p}.temperatur`, s.temperatur, { zahl: true })}
+      html = feld(t("Betriebsart"), this._auswahl(`${p}.betriebsart`, s.betriebsart, def.betriebsarten || [], { leer: t("– bitte wählen –") }), `${p}.betriebsart`, true)
+        + `<label class="feld${this._fk(`${p}.temperatur`)}"><span>${esc(t("Temperatur °C"))}</span>${this._eingabeFeld(`${p}.temperatur`, s.temperatur, { zahl: true })}
           ${this._fe(`${p}.temperatur`)}<div class="feldfehler temp-hinweis" data-temp="${p}">${esc(tHinweis)}</div></label>`
-        + (ebenen ? feld("Ebene", this._auswahl(`${p}.ebene`, s.ebene, ebenen), `${p}.ebene`) : "")
-        + `<label class="haken"><input type="checkbox" data-f="${p}.vorheizen"${s.vorheizen ? " checked" : ""}> vorheizen</label>`
+        + (ebenen ? feld(t("Ebene"), this._auswahl(`${p}.ebene`, s.ebene, ebenen), `${p}.ebene`) : "")
+        + `<label class="haken"><input type="checkbox" data-f="${p}.vorheizen"${s.vorheizen ? " checked" : ""}> ${esc(t("vorheizen"))}</label>`
         + dauerFeld
-        + feld("Kerntemperatur °C", this._eingabeFeld(`${p}.kern`, s.kern, { zahl: true }), `${p}.kern`);
+        + feld(t("Kerntemperatur °C"), this._eingabeFeld(`${p}.kern`, s.kern, { zahl: true }), `${p}.kern`);
     } else if (art === "kuechenmaschine") {
       const aufsaetze = def.aufsaetze || [];
       const aufsatz = aufsaetze.find((a) => a.name === s.aufsatz);
       const einsaetze = (aufsatz && aufsatz.einsaetze) || [];
-      html = feld("Rührelement", this._auswahl(`${p}.ruehrelement`, s.ruehrelement, def.ruehrelemente || []), `${p}.ruehrelement`, true)
-        + feld("oder Aufsatz", this._auswahl(`${p}.aufsatz`, s.aufsatz, aufsaetze.map((a) => a.name)))
-        + (s.aufsatz && (einsaetze.length || s.einsatz) ? feld("Einsatz", this._auswahl(`${p}.einsatz`, s.einsatz, einsaetze)) : "")
-        + feld("Stufe", this._auswahl(`${p}.stufe`, s.stufe, def.stufen || []))
+      html = feld(t("Rührelement"), this._auswahl(`${p}.ruehrelement`, s.ruehrelement, def.ruehrelemente || []), `${p}.ruehrelement`, true)
+        + feld(t("oder Aufsatz"), this._auswahl(`${p}.aufsatz`, s.aufsatz, aufsaetze.map((a) => a.name)))
+        + (s.aufsatz && (einsaetze.length || s.einsatz) ? feld(t("Einsatz"), this._auswahl(`${p}.einsatz`, s.einsatz, einsaetze)) : "")
+        + feld(t("Stufe", null, "maschine"), this._auswahl(`${p}.stufe`, s.stufe, def.stufen || []))
         + temp + dauerFeld;
     } else if (art === "kochfeld") {
       // Kochfeld: Zone und Stufe aus der Gerätevorlage (z. B. BORA Tepan: Stufe 1–9 = 150–230 °C).
-      html = (def.zonen && def.zonen.length ? feld("Zone", this._auswahl(`${p}.zone`, s.zone, def.zonen)) : "")
-        + feld("Stufe", def.stufen && def.stufen.length ? this._auswahl(`${p}.stufe`, s.stufe, def.stufen) : this._eingabeFeld(`${p}.stufe`, s.stufe))
+      html = (def.zonen && def.zonen.length ? feld(t("Zone"), this._auswahl(`${p}.zone`, s.zone, def.zonen)) : "")
+        + feld(t("Stufe"), def.stufen && def.stufen.length ? this._auswahl(`${p}.stufe`, s.stufe, def.stufen) : this._eingabeFeld(`${p}.stufe`, s.stufe))
         + temp + dauerFeld;
     } else {
-      html = feld("Stufe", this._eingabeFeld(`${p}.stufe`, s.stufe)) + temp + dauerFeld;
+      html = feld(t("Stufe"), this._eingabeFeld(`${p}.stufe`, s.stufe)) + temp + dauerFeld;
     }
     return `<div class="geraetfelder">${html}</div>`;
   }
@@ -1709,46 +2108,46 @@ class KochbuchPanel extends HTMLElement {
     const f = this._form;
     const person = (this._hass.user && this._hass.user.name) || "";
     return `
-      <h3 style="margin-top:0">Bilder</h3>
+      <h3 style="margin-top:0">${esc(t("Bilder"))}</h3>
       <div class="bildliste">${this._bilderListeHtml()}</div>
       <div class="datei-knoepfe">
-        <label class="knopf"><input type="file" accept="image/*,application/pdf" capture="environment" data-datei="editor">Foto aufnehmen</label>
-        <label class="knopf leise"><input type="file" accept="image/*,application/pdf" multiple data-datei="editor">Datei wählen</label>
+        <label class="knopf"><input type="file" accept="image/*,application/pdf" capture="environment" data-datei="editor">${esc(t("Foto aufnehmen"))}</label>
+        <label class="knopf leise"><input type="file" accept="image/*,application/pdf" multiple data-datei="editor">${esc(t("Datei wählen"))}</label>
       </div>
-      <p class="ruhig" style="font-size:.82rem;margin:0">JPEG, PNG, HEIC, WebP oder PDF, bis 15 MB je Datei. Ortsangaben im Foto werden entfernt.</p>
-      <h3>Notizen</h3>
+      <p class="ruhig" style="font-size:.82rem;margin:0">${esc(t("JPEG, PNG, HEIC, WebP oder PDF, bis 15 MB je Datei. Ortsangaben im Foto werden entfernt."))}</p>
+      <h3>${esc(t("Notizen"))}</h3>
       <div class="notizliste">${f.notizen.map((n, i) => `<div class="notizzeile${this._haupthand(n.person) ? "" : " andere"}">
         <div>${esc(n.text)}</div><small>${esc([n.person, datum(n.datum)].filter(Boolean).join(", "))}</small>
-        <button class="mini weg" data-aktion="notiz-weg" data-i="${i}" aria-label="Notiz entfernen">✕</button></div>`).join("")
-        || `<p class="ruhig" style="margin:0">Noch keine Notizen.</p>`}</div>
-      <label class="feld breit" style="margin-top:12px"><span>Neue Notiz${person ? ` von ${esc(person)}` : ""}</span>
-        <textarea data-f="neueNotiz" rows="2" placeholder="z. B. 20 % weniger Zucker reicht">${esc(f.neueNotiz)}</textarea></label>
-      <div class="knoepfe" style="margin-top:8px"><button class="knopf leise" data-aktion="notiz-neu">Notiz hinzufügen</button></div>`;
+        <button class="mini weg" data-aktion="notiz-weg" data-i="${i}" aria-label="${esc(t("Notiz entfernen"))}">✕</button></div>`).join("")
+        || `<p class="ruhig" style="margin:0">${esc(t("Noch keine Notizen."))}</p>`}</div>
+      <label class="feld breit" style="margin-top:12px"><span>${esc(person ? t("Neue Notiz von {person}", { person }) : t("Neue Notiz"))}</span>
+        <textarea data-f="neueNotiz" rows="2" placeholder="${esc(t("z. B. 20 % weniger Zucker reicht"))}">${esc(f.neueNotiz)}</textarea></label>
+      <div class="knoepfe" style="margin-top:8px"><button class="knopf leise" data-aktion="notiz-neu">${esc(t("Notiz hinzufügen"))}</button></div>`;
   }
 
   _bilderListeHtml() {
     const f = this._form;
-    const arten = (wert, i) => `<select data-neu-art="${i}" aria-label="Art des Bildes">${BILDARTEN.map(([k, t]) =>
-      `<option value="${k}"${k === wert ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-    const artName = (a) => (BILDARTEN.find((x) => x[0] === a) || [a, a === "zeichnung" ? "Gericht" : a])[1];
+    const arten = (wert, i) => `<select data-neu-art="${i}" aria-label="${esc(t("Art des Bildes"))}">${BILDARTEN.map(([k]) =>
+      `<option value="${k}"${k === wert ? " selected" : ""}>${esc(bildartName(k))}</option>`).join("")}</select>`;
+    const artName = bildartName;
     const vorhanden = f.bilder.map((b) => {
       const weg = f.entfernen.includes(b.id);
       const vorschau = b.url_klein ? `<img src="${esc(b.url_klein)}" alt="" loading="lazy">` : "PDF";
       return `<div class="bildkarte${weg ? " weg" : ""}"><div class="vorschau">${vorschau}</div>
-        <div class="zustand">${esc(artName(b.art))}${weg ? " · wird entfernt" : ""}</div>
-        <button class="knopf klein ${weg ? "leise" : "warn"}" data-aktion="bild-entfernen" data-id="${esc(b.id)}">${weg ? "Behalten" : "Entfernen"}</button></div>`;
+        <div class="zustand">${esc(artName(b.art))}${weg ? esc(t(" · wird entfernt")) : ""}</div>
+        <button class="knopf klein ${weg ? "leise" : "warn"}" data-aktion="bild-entfernen" data-id="${esc(b.id)}">${esc(weg ? t("Behalten") : t("Entfernen"))}</button></div>`;
     });
     const neu = f.neu.map((b, i) => {
       const vorschau = b.url_klein ? `<img src="${esc(b.url_klein)}" alt="">` : esc(b.pdf ? "PDF" : b.zustand === "fehler" ? "–" : "…");
-      const zustand = b.zustand === "laedt" ? `<div class="zustand laedt">lädt hoch</div>`
+      const zustand = b.zustand === "laedt" ? `<div class="zustand laedt">${esc(t("lädt hoch"))}</div>`
         : b.zustand === "fehler" ? `<div class="zustand fehler">${esc(b.fehler)}</div>`
         : `<div class="zustand">${esc(b.name)}</div>`;
       return `<div class="bildkarte"><div class="vorschau">${vorschau}</div>${zustand}
         ${b.zustand === "fertig" ? arten(b.art, i) : ""}
-        <button class="knopf klein warn" data-aktion="neu-weg" data-i="${i}">${b.zustand === "fehler" ? "Ausblenden" : "Entfernen"}</button></div>`;
+        <button class="knopf klein warn" data-aktion="neu-weg" data-i="${i}">${esc(b.zustand === "fehler" ? t("Ausblenden") : t("Entfernen"))}</button></div>`;
     });
     const alle = vorhanden.concat(neu);
-    return alle.length ? `<div class="bildraster">${alle.join("")}</div>` : `<p class="ruhig" style="margin:0">Noch keine Bilder.</p>`;
+    return alle.length ? `<div class="bildraster">${alle.join("")}</div>` : `<p class="ruhig" style="margin:0">${esc(t("Noch keine Bilder."))}</p>`;
   }
 
   _bilderListeAktualisieren() {
@@ -1801,7 +2200,7 @@ class KochbuchPanel extends HTMLElement {
     const neu = zutatenZerlegen(f.einfuegeText, this._einst.einheiten);
     const meldung = this.shadowRoot.querySelector(".einfuegen-meldung");
     if (!neu.length) {
-      if (meldung) meldung.textContent = "Da war nichts zum Übernehmen.";
+      if (meldung) meldung.textContent = t("Da war nichts zum Übernehmen.");
       return;
     }
     while (f.zutaten.length && !f.zutaten[f.zutaten.length - 1].name.trim() && !String(f.zutaten[f.zutaten.length - 1].menge).trim()) f.zutaten.pop();
@@ -1815,14 +2214,14 @@ class KochbuchPanel extends HTMLElement {
     f.einfuegenOffen = false;
     f.geaendert = true;
     this._listeNeuZeichnen();
-    this._meldung(`${neu.length} ${neu.length === 1 ? "Zeile" : "Zeilen"} übernommen. Bitte kurz prüfen.`);
+    this._meldung(neu.length === 1 ? t("1 Zeile übernommen. Bitte kurz prüfen.") : t("{n} Zeilen übernommen. Bitte kurz prüfen.", { n: neu.length }));
   }
 
   async _speichern(status) {
     const f = this._form;
     if (!f || f.speichert) return;
     if (f.neu.some((b) => b.zustand === "laedt")) {
-      f.meldung = "Bitte warten, bis alle Bilder hochgeladen sind.";
+      f.meldung = t("Bitte warten, bis alle Bilder hochgeladen sind.");
       this._editorZeichnen();
       return;
     }
@@ -1830,7 +2229,7 @@ class KochbuchPanel extends HTMLElement {
     f.fehler = fehler;
     const pfade = Object.keys(fehler);
     if (pfade.length) {
-      f.meldung = pfade.length === 1 ? "Eine Angabe fehlt noch oder passt nicht." : `${pfade.length} Angaben fehlen noch oder passen nicht.`;
+      f.meldung = pfade.length === 1 ? t("Eine Angabe fehlt noch oder passt nicht.") : t("{n} Angaben fehlen noch oder passen nicht.", { n: pfade.length });
       f.schritt = Math.min(...pfade.map(schrittVonFehler));
       this._editorZeichnen();
       const erstes = this.shadowRoot.querySelector(".formblatt .fehlerhaft");
@@ -1850,11 +2249,11 @@ class KochbuchPanel extends HTMLElement {
       const antwort = await this._ws(nachricht);
       delete this._formulare[f.key];
       this._form = null;
-      this._meldung(status === "entwurf" ? "Als Entwurf gespeichert." : "Gespeichert.");
+      this._meldung(status === "entwurf" ? t("Als Entwurf gespeichert.") : t("Gespeichert."));
       this._zurueckOder(`${BASIS}/rezept/${antwort.rezept_id}`);
     } catch (err) {
       f.speichert = false;
-      f.meldung = `Speichern hat nicht geklappt: ${fehlerText(err)}`;
+      f.meldung = t("Speichern hat nicht geklappt: {fehler}", { fehler: fehlerText(err) });
       if (this._form === f) {
         this._editorZeichnen();
         try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
@@ -1865,8 +2264,8 @@ class KochbuchPanel extends HTMLElement {
   async _abbrechen() {
     const f = this._form;
     if (f && (f.geaendert || f.neu.length)) {
-      const ok = await this._frage({ titel: "Änderungen verwerfen?", text: "Was du hier eingetragen hast, geht verloren.",
-        knoepfe: [{ wert: "nein", text: "Weiter bearbeiten", art: "leise" }, { wert: "ja", text: "Verwerfen", art: "warn" }] });
+      const ok = await this._frage({ titel: t("Änderungen verwerfen?"), text: t("Was du hier eingetragen hast, geht verloren."),
+        knoepfe: [{ wert: "nein", text: t("Weiter bearbeiten"), art: "leise" }, { wert: "ja", text: t("Verwerfen"), art: "warn" }] });
       if (ok !== "ja") return;
     }
     if (f) delete this._formulare[f.key];
@@ -1893,9 +2292,9 @@ class KochbuchPanel extends HTMLElement {
     let daten = null;
     try { daten = await antwort.json(); } catch (e) { daten = null; }
     if (!antwort.ok) {
-      throw new Error((daten && (daten.message || daten.fehler || daten.error)) || `Hochladen fehlgeschlagen (${antwort.status}).`);
+      throw new Error((daten && (daten.message || daten.fehler || daten.error)) || t("Hochladen fehlgeschlagen ({status}).", { status: antwort.status }));
     }
-    if (!daten || !daten.upload_id) throw new Error("Unerwartete Antwort beim Hochladen.");
+    if (!daten || !daten.upload_id) throw new Error(t("Unerwartete Antwort beim Hochladen."));
     return daten;
   }
 
@@ -1903,13 +2302,13 @@ class KochbuchPanel extends HTMLElement {
   async _dateienHochladen(dateien, liste, standardArt, nachJeder) {
     for (const datei of dateien) {
       const pdf = datei.type === "application/pdf" || /\.pdf$/i.test(datei.name || "");
-      const eintrag = { nr: ++this._uploadNr, name: datei.name || "Foto", pdf, art: pdf ? "original" : standardArt, zustand: "laedt" };
+      const eintrag = { nr: ++this._uploadNr, name: datei.name || t("Foto"), pdf, art: pdf ? "original" : standardArt, zustand: "laedt" };
       if (datei.size > MAX_BYTES) {
         eintrag.zustand = "fehler";
-        eintrag.fehler = `${eintrag.name}: größer als 15 MB.`;
+        eintrag.fehler = t("{name}: größer als 15 MB.", { name: eintrag.name });
       } else if (!pdf && datei.type && !datei.type.startsWith("image/")) {
         eintrag.zustand = "fehler";
-        eintrag.fehler = `${eintrag.name}: kein Bild und kein PDF.`;
+        eintrag.fehler = t("{name}: kein Bild und kein PDF.", { name: eintrag.name });
       }
       liste.push(eintrag);
       nachJeder();
@@ -1960,10 +2359,10 @@ class KochbuchPanel extends HTMLElement {
 
   _bilderZeigen(bilder, titel) {
     const inhalt = bilder.map((b) => b.typ === "application/pdf"
-      ? `<p><a class="knopf leise" href="${esc(b.url_gross)}" target="_blank" rel="noopener noreferrer">PDF öffnen</a></p>`
+      ? `<p><a class="knopf leise" href="${esc(b.url_gross)}" target="_blank" rel="noopener noreferrer">${esc(t("PDF öffnen"))}</a></p>`
       : `<img src="${esc(b.url_gross || b.url_klein)}" alt="">`).join("");
     this._schichtZeigen(`<h2>${esc(titel)}</h2><div class="grossbilder">${inhalt}</div>
-      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen" data-fokus>Schließen</button></div>`, true);
+      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen" data-fokus>${esc(t("Schließen"))}</button></div>`, true);
   }
 
   // ---------------- KI-Anbindung (Claude-API, OpenAI-kompatibel/lokal im Haus; MCP = Assistent von außen)
@@ -1974,20 +2373,20 @@ class KochbuchPanel extends HTMLElement {
 
   _eingangText() {
     const anbieter = (this._status && this._status.ki && this._status.ki.anbieter) || "keine";
-    if (this._kiImHaus()) return "„Mit KI auslesen“ macht daraus einen Entwurf zum Prüfen, oder du füllst es selbst aus.";
-    if (anbieter === "mcp") return "Ein KI-Assistent (z. B. Claude) arbeitet den Eingang per MCP ab, oder du füllst es selbst aus.";
-    return "Ohne KI-Anbindung füllst du Rezepte selbst aus (Einstellungen der Integration → KI-Anbindung).";
+    if (this._kiImHaus()) return t("„Mit KI auslesen“ macht daraus einen Entwurf zum Prüfen, oder du füllst es selbst aus.");
+    if (anbieter === "mcp") return t("Ein KI-Assistent (z. B. Claude) arbeitet den Eingang per MCP ab, oder du füllst es selbst aus.");
+    return t("Ohne KI-Anbindung füllst du Rezepte selbst aus (Einstellungen der Integration → KI-Anbindung).");
   }
 
   async _kiAuslesen(id, knopf) {
     if (!this._darfBearbeiten || !id) return;
-    if (knopf) { knopf.disabled = true; knopf.textContent = "KI liest …"; }
+    if (knopf) { knopf.disabled = true; knopf.textContent = t("KI liest …"); }
     try {
       await this._ws({ type: "recipe_kladde/ki_auslesen", rezept_id: id });
-      this._meldung("Entwurf fertig. Bitte prüfen.");
+      this._meldung(t("Entwurf fertig. Bitte prüfen."));
       this._gehe(`${BASIS}/bearbeiten/${id}`);
     } catch (err) {
-      if (knopf) { knopf.disabled = false; knopf.textContent = "Mit KI auslesen"; }
+      if (knopf) { knopf.disabled = false; knopf.textContent = t("Mit KI auslesen"); }
       const box = this.shadowRoot.querySelector(".listen-fehler");
       if (box) box.innerHTML = `<div class="fehler-hinweis">${esc(fehlerText(err))}</div>`;
       else this._meldung(fehlerText(err));
@@ -1996,23 +2395,23 @@ class KochbuchPanel extends HTMLElement {
 
   _kiTextZeigen(fehler = "", text = "") {
     if (!this._darfBearbeiten) return;
-    this._schichtZeigen(`<h2>Rezept aus Text</h2>
-      <p class="ruhig">Zutaten und Zubereitung einfügen, z. B. von einer Webseite kopiert. Die KI macht daraus einen Entwurf mit deinen Geräten.</p>
-      <label class="feld"><span>Rezepttext</span><textarea data-ki-text rows="12">${esc(text)}</textarea></label>
+    this._schichtZeigen(`<h2>${esc(t("Rezept aus Text"))}</h2>
+      <p class="ruhig">${esc(t("Zutaten und Zubereitung einfügen, z. B. von einer Webseite kopiert. Die KI macht daraus einen Entwurf mit deinen Geräten."))}</p>
+      <label class="feld"><span>${esc(t("Rezepttext"))}</span><textarea data-ki-text rows="12">${esc(text)}</textarea></label>
       <div class="ki-fehler">${fehler ? `<div class="fehler-hinweis">${esc(fehler)}</div>` : ""}</div>
-      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">Abbrechen</button>
-        <button class="knopf" data-aktion="ki-text-senden">Entwurf erstellen</button></div>`, true);
+      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">${esc(t("Abbrechen"))}</button>
+        <button class="knopf" data-aktion="ki-text-senden">${esc(t("Entwurf erstellen"))}</button></div>`, true);
   }
 
   async _kiTextSenden(knopf) {
     const feld = this.shadowRoot.querySelector("[data-ki-text]");
     const text = feld ? feld.value : "";
-    if (text.trim().length < 20) { this._kiTextZeigen("Bitte etwas mehr Rezepttext einfügen.", text); return; }
-    if (knopf) { knopf.disabled = true; knopf.textContent = "KI liest …"; }
+    if (text.trim().length < 20) { this._kiTextZeigen(t("Bitte etwas mehr Rezepttext einfügen."), text); return; }
+    if (knopf) { knopf.disabled = true; knopf.textContent = t("KI liest …"); }
     try {
       const a = await this._ws({ type: "recipe_kladde/ki_aus_text", text });
       this._schichtSchliessen(null);
-      this._meldung("Entwurf fertig. Bitte prüfen.");
+      this._meldung(t("Entwurf fertig. Bitte prüfen."));
       this._gehe(`${BASIS}/bearbeiten/${a.rezept_id}`);
     } catch (err) {
       this._kiTextZeigen(fehlerText(err), text);
@@ -2029,31 +2428,31 @@ class KochbuchPanel extends HTMLElement {
     const a = this._ablage;
     if (!a) return;
     if (a.fertig) {
-      this._schichtZeigen(`<h2>Liegt im Eingang</h2><p>${esc(this._eingangText())}</p>
-        <div class="knoepfe"><button class="knopf leise" data-aktion="zum-eingang">Zum Eingang</button>
-        <button class="knopf" data-aktion="schliessen" data-fokus>Gut so</button></div>`);
+      this._schichtZeigen(`<h2>${esc(t("Liegt im Eingang"))}</h2><p>${esc(this._eingangText())}</p>
+        <div class="knoepfe"><button class="knopf leise" data-aktion="zum-eingang">${esc(t("Zum Eingang"))}</button>
+        <button class="knopf" data-aktion="schliessen" data-fokus>${esc(t("Gut so"))}</button></div>`);
       this._ablage = a;
       return;
     }
     const liste = a.neu.map((b, i) => {
       const vorschau = b.url_klein ? `<img src="${esc(b.url_klein)}" alt="">` : esc(b.pdf ? "PDF" : b.zustand === "fehler" ? "–" : "…");
-      const zustand = b.zustand === "laedt" ? `<div class="zustand laedt">lädt hoch</div>`
+      const zustand = b.zustand === "laedt" ? `<div class="zustand laedt">${esc(t("lädt hoch"))}</div>`
         : b.zustand === "fehler" ? `<div class="zustand fehler">${esc(b.fehler)}</div>` : `<div class="zustand">${esc(b.name)}</div>`;
       return `<div class="bildkarte"><div class="vorschau">${vorschau}</div>${zustand}
-        <button class="knopf klein warn" data-aktion="ablage-weg" data-i="${i}">Entfernen</button></div>`;
+        <button class="knopf klein warn" data-aktion="ablage-weg" data-i="${i}">${esc(t("Entfernen"))}</button></div>`;
     }).join("");
     const bereit = a.neu.some((b) => b.zustand === "fertig") && !a.neu.some((b) => b.zustand === "laedt") && !a.sendet;
-    const html = `<h2>Nur Foto ablegen</h2>
-      <p class="ruhig">Keine Zeit zum Abtippen? Foto machen, ablegen, fertig. Es landet im Eingang.</p>
+    const html = `<h2>${esc(t("Nur Foto ablegen"))}</h2>
+      <p class="ruhig">${esc(t("Keine Zeit zum Abtippen? Foto machen, ablegen, fertig. Es landet im Eingang."))}</p>
       <div class="ablage-liste">${liste ? `<div class="bildraster">${liste}</div>` : ""}</div>
       <div class="datei-knoepfe">
-        <label class="knopf"><input type="file" accept="image/*,application/pdf" capture="environment" data-datei="ablage">Foto aufnehmen</label>
-        <label class="knopf leise"><input type="file" accept="image/*,application/pdf" multiple data-datei="ablage">Datei wählen</label>
+        <label class="knopf"><input type="file" accept="image/*,application/pdf" capture="environment" data-datei="ablage">${esc(t("Foto aufnehmen"))}</label>
+        <label class="knopf leise"><input type="file" accept="image/*,application/pdf" multiple data-datei="ablage">${esc(t("Datei wählen"))}</label>
       </div>
-      <label class="feld"><span>Titel (wenn bekannt)</span><input type="text" data-ablage-titel value="${esc(a.titel)}" placeholder="z. B. Tante Gerdas Linzer Torte"></label>
+      <label class="feld"><span>${esc(t("Titel (wenn bekannt)"))}</span><input type="text" data-ablage-titel value="${esc(a.titel)}" placeholder="${esc(t("z. B. Tante Gerdas Linzer Torte"))}"></label>
       <div class="ablage-fehler">${a.fehler ? `<div class="fehler-hinweis">${esc(a.fehler)}</div>` : ""}</div>
-      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">Abbrechen</button>
-        <button class="knopf" data-aktion="ablegen" ${bereit ? "" : "disabled"}>Ablegen</button></div>`;
+      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">${esc(t("Abbrechen"))}</button>
+        <button class="knopf" data-aktion="ablegen" ${bereit ? "" : "disabled"}>${esc(t("Ablegen"))}</button></div>`;
     if (neu || !this.shadowRoot.querySelector(".ablage-liste")) {
       this._schichtZeigen(html);
       this._ablage = a;
@@ -2083,7 +2482,7 @@ class KochbuchPanel extends HTMLElement {
       if (this._aktKey === "uebersicht" || this._aktKey === "eingang") this._zeigen(this._weg());
     } catch (err) {
       a.sendet = false;
-      a.fehler = `Ablegen hat nicht geklappt: ${fehlerText(err)}`;
+      a.fehler = t("Ablegen hat nicht geklappt: {fehler}", { fehler: fehlerText(err) });
       this._ablageZeichnen();
     }
   }
@@ -2093,10 +2492,10 @@ class KochbuchPanel extends HTMLElement {
   async _gekocht() {
     const r = this._rezept;
     const wert = await this._frage({
-      titel: "Gekocht", text: "Schön. Magst du es bewerten? Das ist freiwillig.",
+      titel: t("Gekocht"), text: t("Schön. Magst du es bewerten? Das ist freiwillig."),
       inhalt: `<div class="sterne">${[5, 4, 3, 2, 1].map((n) =>
-        `<button data-aktion="antwort" data-wert="${n}" aria-label="${n} von 5 Sternen" title="${n} von 5">★</button>`).join("")}</div>`,
-      knoepfe: [{ wert: "abbrechen", text: "Abbrechen", art: "leise" }, { wert: "ohne", text: "Ohne Bewertung", fokus: true }],
+        `<button data-aktion="antwort" data-wert="${n}" aria-label="${esc(n === 1 ? t("1 von 5 Sternen") : t("{n} von 5 Sternen", { n }))}" title="${esc(t("{n} von 5", { n }))}">★</button>`).join("")}</div>`,
+      knoepfe: [{ wert: "abbrechen", text: t("Abbrechen"), art: "leise" }, { wert: "ohne", text: t("Ohne Bewertung"), fokus: true }],
     });
     if (!wert || wert === "abbrechen") return;
     const nachricht = { type: "recipe_kladde/gekocht", rezept_id: r.id };
@@ -2107,60 +2506,60 @@ class KochbuchPanel extends HTMLElement {
       r.gekocht = { ...(r.gekocht || {}), anzahl: antwort.anzahl, zuletzt: antwort.zuletzt, zuletzt_von: (this._hass.user && this._hass.user.name) || null };
       const kasten = this.shadowRoot.querySelector(".seite");
       if (kasten) kasten.innerHTML = this._seitenkastenHtml();
-      this._meldung("Eingetragen. Guten Appetit.");
+      this._meldung(t("Eingetragen. Guten Appetit."));
     } catch (err) {
-      this._fehlerAmOrt(`Das hat nicht geklappt: ${fehlerText(err)}`);
+      this._fehlerAmOrt(t("Das hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
     }
   }
 
   async _bestaetigen() {
     const r = this._rezept;
-    const ok = await this._frage({ titel: "Alles bestätigen?", text: "Die Hinweise „unsicher“ und „ergänzt“ verschwinden. Prüf vorher kurz, ob alles stimmt.",
-      knoepfe: [{ wert: "nein", text: "Abbrechen", art: "leise" }, { wert: "ja", text: "Bestätigen", fokus: true }] });
+    const ok = await this._frage({ titel: t("Alles bestätigen?"), text: t("Die Hinweise „unsicher“ und „ergänzt“ verschwinden. Prüf vorher kurz, ob alles stimmt."),
+      knoepfe: [{ wert: "nein", text: t("Abbrechen"), art: "leise" }, { wert: "ja", text: t("Bestätigen"), fokus: true }] });
     if (ok !== "ja") return;
     try {
       await this._ws({ type: "recipe_kladde/hinweise_bestaetigen", rezept_id: r.id });
-      this._meldung("Bestätigt.");
+      this._meldung(t("Bestätigt."));
       this._routeAnwenden(true);
     } catch (err) {
-      this._fehlerAmOrt(`Bestätigen hat nicht geklappt: ${fehlerText(err)}`);
+      this._fehlerAmOrt(t("Bestätigen hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
     }
   }
 
   async _inPapierkorb(id, titel) {
-    const ok = await this._frage({ titel: "In den Papierkorb?", text: `„${titel}“ kommt in den Papierkorb und lässt sich dort wiederherstellen.`,
-      knoepfe: [{ wert: "nein", text: "Abbrechen", art: "leise", fokus: true }, { wert: "ja", text: "In den Papierkorb", art: "warn" }] });
+    const ok = await this._frage({ titel: t("In den Papierkorb?"), text: t("„{titel}“ kommt in den Papierkorb und lässt sich dort wiederherstellen.", { titel }),
+      knoepfe: [{ wert: "nein", text: t("Abbrechen"), art: "leise", fokus: true }, { wert: "ja", text: t("In den Papierkorb"), art: "warn" }] });
     if (ok !== "ja") return;
     try {
       await this._ws({ type: "recipe_kladde/papierkorb", rezept_id: id });
-      this._meldung("Liegt im Papierkorb.");
+      this._meldung(t("Liegt im Papierkorb."));
       if (this._aktKey && this._aktKey.startsWith("rezept/")) this._gehe(BASIS, true);
       else this._routeAnwenden(true);
     } catch (err) {
-      this._fehlerAmOrt(`Das hat nicht geklappt: ${fehlerText(err)}`);
+      this._fehlerAmOrt(t("Das hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
     }
   }
 
   async _wiederherstellen(id) {
     try {
       await this._ws({ type: "recipe_kladde/wiederherstellen", rezept_id: id });
-      this._meldung("Wiederhergestellt.");
+      this._meldung(t("Wiederhergestellt."));
       this._routeAnwenden(true);
     } catch (err) {
-      this._fehlerAmOrt(`Wiederherstellen hat nicht geklappt: ${fehlerText(err)}`);
+      this._fehlerAmOrt(t("Wiederherstellen hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
     }
   }
 
   async _loeschen(id, titel) {
-    const ok = await this._frage({ titel: "Endgültig löschen?", text: `„${titel}“ wird mit allen Bildern gelöscht. Das lässt sich nicht rückgängig machen.`,
-      knoepfe: [{ wert: "nein", text: "Abbrechen", art: "leise", fokus: true }, { wert: "ja", text: "Endgültig löschen", art: "warn" }] });
+    const ok = await this._frage({ titel: t("Endgültig löschen?"), text: t("„{titel}“ wird mit allen Bildern gelöscht. Das lässt sich nicht rückgängig machen.", { titel }),
+      knoepfe: [{ wert: "nein", text: t("Abbrechen"), art: "leise", fokus: true }, { wert: "ja", text: t("Endgültig löschen"), art: "warn" }] });
     if (ok !== "ja") return;
     try {
       await this._ws({ type: "recipe_kladde/endgueltig_loeschen", rezept_id: id });
-      this._meldung("Gelöscht.");
+      this._meldung(t("Gelöscht."));
       this._routeAnwenden(true);
     } catch (err) {
-      this._fehlerAmOrt(`Löschen hat nicht geklappt: ${fehlerText(err)}`);
+      this._fehlerAmOrt(t("Löschen hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
     }
   }
 
@@ -2190,7 +2589,7 @@ class KochbuchPanel extends HTMLElement {
     if (!r) return;
     const basis = portionsBasis(r);
     this._einkauf = {
-      rezept_id: r.id, titel: r.titel || "Rezept", basis, einheit: (r.portionen && r.portionen.einheit) || "",
+      rezept_id: r.id, titel: r.titel || t("Rezept"), basis, einheit: (r.portionen && r.portionen.einheit) || "",
       portionen: basis ? (k ? k.portionen : this._portionen) || basis : null,
       daten: null, auswahl: null, ziel: null, fehler: "", laedt: true, sendet: false, nr: 0,
     };
@@ -2232,7 +2631,7 @@ class KochbuchPanel extends HTMLElement {
   _einkaufKnopfText() {
     const ek = this._einkauf;
     const n = ek && ek.auswahl ? ek.auswahl.size : 0;
-    return { text: `${n} Posten auf die Liste`, aus: !n || !ek.daten || ek.sendet };
+    return { text: t("{n} Posten auf die Liste", { n }, n === 1 ? "eins" : ""), aus: !n || !ek.daten || ek.sendet };
   }
 
   _einkaufKnopf() {
@@ -2251,20 +2650,20 @@ class KochbuchPanel extends HTMLElement {
     if (ek.basis) {
       const st = ek.basis < 1 || ek.portionen < 1 ? 0.5 : 1;
       kopf += `<div class="portionen">
-        <button data-aktion="einkauf-portion" data-wert="${-st}" aria-label="Weniger" ${ek.portionen - st <= 0 ? "disabled" : ""}>−</button>
+        <button data-aktion="einkauf-portion" data-wert="${-st}" aria-label="${esc(t("Weniger"))}" ${ek.portionen - st <= 0 ? "disabled" : ""}>−</button>
         <b>${esc(zahlDe(ek.portionen))}</b> ${esc(ek.einheit)}
-        <button data-aktion="einkauf-portion" data-wert="${st}" aria-label="Mehr">+</button></div>`;
+        <button data-aktion="einkauf-portion" data-wert="${st}" aria-label="${esc(t("Mehr"))}">+</button></div>`;
     }
     const ziele = (d && d.ziele) || [];
     if (ziele.length > 1) {
-      kopf += `<label class="haken">Liste <select data-einkauf-ziel aria-label="Liste">${ziele.map((z) =>
+      kopf += `<label class="haken">${esc(t("Liste"))} <select data-einkauf-ziel aria-label="${esc(t("Liste"))}">${ziele.map((z) =>
         `<option value="${esc(z)}"${z === ek.ziel ? " selected" : ""}>${esc(this._listenName(z))}</option>`).join("")}</select></label>`;
     } else if (ek.ziel && ek.ziel !== this._einkaufsliste()) {
-      kopf += `<span class="ruhig">Liste: ${esc(this._listenName(ek.ziel))}</span>`;
+      kopf += `<span class="ruhig">${esc(t("Liste: {liste}", { liste: this._listenName(ek.ziel) }))}</span>`;
     }
     let liste = "";
     if (!d) {
-      liste = ek.laedt ? `<p class="ruhig">Einen Moment …</p>` : "";
+      liste = ek.laedt ? `<p class="ruhig">${esc(t("Einen Moment …"))}</p>` : "";
     } else {
       let gruppe;
       for (const p of d.posten || []) {
@@ -2277,16 +2676,16 @@ class KochbuchPanel extends HTMLElement {
           <input type="checkbox" data-einkauf="${esc(p.index)}"${ek.auswahl && ek.auswahl.has(p.index) ? " checked" : ""}>
           <span>${esc(text)}</span>${p.grund ? `<small>${esc(p.grund)}</small>` : ""}</label>`;
       }
-      if (!liste) liste = `<p class="ruhig">Im Rezept stehen keine Zutaten.</p>`;
+      if (!liste) liste = `<p class="ruhig">${esc(t("Im Rezept stehen keine Zutaten."))}</p>`;
     }
     const k = this._einkaufKnopfText();
     const html = `<div class="einkauf">
-      <h2>Auf die Einkaufsliste</h2>
+      <h2>${esc(t("Auf die Einkaufsliste"))}</h2>
       <p class="ruhig">${esc(ek.titel)}</p>
       ${kopf ? `<div class="einkauf-kopf">${kopf}</div>` : ""}
       ${ek.fehler ? `<div class="fehler-hinweis">${esc(ek.fehler)}</div>` : ""}
       <div class="einkauf-liste">${liste}</div>
-      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">Abbrechen</button>
+      <div class="knoepfe"><button class="knopf leise" data-aktion="schliessen">${esc(t("Abbrechen"))}</button>
         <button class="knopf" data-aktion="einkauf-senden" ${k.aus ? "disabled" : ""}>${esc(k.text)}</button></div></div>`;
     const karte = this.shadowRoot.querySelector(".schicht .karte");
     if (karte && karte.querySelector(".einkauf")) {
@@ -2331,12 +2730,14 @@ class KochbuchPanel extends HTMLElement {
       const a = await this._ws(nachricht);
       if (this._einkauf === ek) this._schichtSchliessen(null);
       const zahl = a && istZahl(a.hinzugefuegt) ? a.hinzugefuegt : nachricht.auswahl.length;
-      const wo = ziel === this._einkaufsliste() ? "auf der Einkaufsliste" : `auf der Liste „${this._listenName(ziel)}“`;
-      this._meldung(`${zahl} Posten ${wo}`);
+      const eins = zahl === 1 ? "eins" : "";
+      this._meldung(ziel === this._einkaufsliste()
+        ? t("{n} Posten auf der Einkaufsliste", { n: zahl }, eins)
+        : t("{n} Posten auf der Liste „{liste}“", { n: zahl, liste: this._listenName(ziel) }, eins));
     } catch (err) {
       if (this._einkauf !== ek) return;
       ek.sendet = false;
-      ek.fehler = `Das hat nicht geklappt: ${fehlerText(err)}`;
+      ek.fehler = t("Das hat nicht geklappt: {fehler}", { fehler: fehlerText(err) });
       this._einkaufZeichnen();
     }
   }
@@ -2355,14 +2756,14 @@ class KochbuchPanel extends HTMLElement {
       try { bildUrl = new URL(bild.url_klein || bild.url_gross, location.origin).href; } catch (x) { bildUrl = null; }
     }
     const meta = [];
-    if (r.kategorie) meta.push(r.kategorie);
+    if (r.kategorie) meta.push(kategorieName(r.kategorie));
     const z = r.zeiten || {};
     const zeiten = [];
-    if (istZahl(z.vorbereiten_min)) zeiten.push(`vorbereiten ${spanne(z.vorbereiten_min)}`);
-    if (istZahl(z.garen_min)) zeiten.push(`garen ${spanne(z.garen_min, z.garen_bis_min)}`);
-    if (istZahl(z.ruhen_min)) zeiten.push(`ruhen ${spanne(z.ruhen_min)}`);
+    if (istZahl(z.vorbereiten_min)) zeiten.push(t("vorbereiten {zeit}", { zeit: spanne(z.vorbereiten_min) }));
+    if (istZahl(z.garen_min)) zeiten.push(t("garen {zeit}", { zeit: spanne(z.garen_min, z.garen_bis_min) }));
+    if (istZahl(z.ruhen_min)) zeiten.push(t("ruhen {zeit}", { zeit: spanne(z.ruhen_min) }));
     if (zeiten.length) meta.push(zeiten.join(", "));
-    if (r.schwierigkeit) meta.push(r.schwierigkeit);
+    if (r.schwierigkeit) meta.push(schwierigkeitName(r.schwierigkeit));
     const fuer = [portionen ? zahlDe(portionen) : "", p.einheit || ""].join(" ").trim();
 
     let zutaten = "", gruppe;
@@ -2388,22 +2789,22 @@ class KochbuchPanel extends HTMLElement {
       return `<div class="notiz${haupt ? "" : " andere"}">${esc(n.text)}${wer ? `<small>${esc(wer)}</small>` : ""}</div>`;
     }).join("");
     const q = r.quelle || {};
-    const quelle = [[q.art, q.text].filter(Boolean).join(": "), sichereUrl(q.url) || ""].filter(Boolean).join(" · ");
+    const quelle = [[quellartName(q.art), q.text].filter(Boolean).join(": "), sichereUrl(q.url) || ""].filter(Boolean).join(" · ");
     const herkunft = location.origin;
-    return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(r.titel || "Rezept")}</title>
+    return `<!DOCTYPE html><html lang="${SPRACHE === "de" ? "de" : "en"}"><head><meta charset="utf-8"><title>${esc(r.titel || t("Rezept"))}</title>
       <base href="${esc(herkunft)}/">
       <link rel="stylesheet" href="${esc(herkunft)}/local/fonts/fonts.css">
       <style>${schriftRegeln()}</style><style>${DRUCKSTIL}</style></head><body>
       ${bildUrl ? `<img class="foto" src="${esc(bildUrl)}" alt="">` : ""}
-      <h1>${esc(r.titel || "Ohne Titel")}</h1>
+      <h1>${esc(r.titel || t("Ohne Titel"))}</h1>
       ${r.untertitel ? `<div class="unter">${esc(r.untertitel)}</div>` : ""}
       ${meta.length ? `<div class="meta">${esc(meta.join(" · "))}</div>` : ""}
-      <h2>Zutaten${fuer ? ` <small>für ${esc(fuer)}</small>` : ""}</h2>
+      <h2>${esc(t("Zutaten"))}${fuer ? ` <small>${esc(t("für {wen}", { wen: fuer }))}</small>` : ""}</h2>
       ${zutaten ? `<div class="zutaten">${zutaten}</div>` : ""}
       <div class="klar"></div>
-      ${schritte ? `<h2>So geht’s</h2>${schritte}` : ""}
-      ${notizen ? `<h2>Notizen</h2>${notizen}` : ""}
-      <div class="fuss">${quelle ? `Quelle: ${esc(quelle)} · ` : ""}${esc(this._ueberschrift())} · ${esc(datum(heute()))}</div>
+      ${schritte ? `<h2>${esc(t("So geht’s"))}</h2>${schritte}` : ""}
+      ${notizen ? `<h2>${esc(t("Notizen"))}</h2>${notizen}` : ""}
+      <div class="fuss">${quelle ? `${esc(t("Quelle: {quelle}", { quelle }))} · ` : ""}${esc(this._ueberschrift())} · ${esc(datum(heute()))}</div>
       </body></html>`;
   }
 
@@ -2413,7 +2814,7 @@ class KochbuchPanel extends HTMLElement {
     try {
       html = this._druckDokument();
     } catch (err) {
-      this._meldung(`Drucken hat nicht geklappt: ${fehlerText(err)}`);
+      this._meldung(t("Drucken hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
       return;
     }
     this._druckRahmenWeg();
@@ -2443,7 +2844,7 @@ class KochbuchPanel extends HTMLElement {
       w.focus();
       w.print();
     } catch (err) {
-      this._meldung(`Drucken hat nicht geklappt: ${fehlerText(err)}`);
+      this._meldung(t("Drucken hat nicht geklappt: {fehler}", { fehler: fehlerText(err) }));
       this._druckRahmenWeg(rahmen);
       return;
     }
@@ -2535,20 +2936,20 @@ class KochbuchPanel extends HTMLElement {
     const letzte = n + 1;
     const p = r.portionen || {};
     const fuer = k.basis ? `${zahlDe(k.portionen)} ${p.einheit || ""}`.trim() : p.einheit || "";
-    const name = (i) => (i === 0 ? "Zutaten" : i > n ? "Fertig" : `Schritt ${i}`);
-    const stand = k.seite === 0 ? "Zutaten" : k.seite > n ? "Fertig" : `Schritt ${k.seite} von ${n}`;
+    const name = (i) => (i === 0 ? t("Zutaten") : i > n ? t("Fertig") : t("Schritt {i}", { i }));
+    const stand = k.seite === 0 ? t("Zutaten") : k.seite > n ? t("Fertig") : t("Schritt {i} von {n}", { i: k.seite, n });
     const punkte = letzte <= 24 ? `<div class="punkte${letzte > 8 ? " viele" : ""}">${Array.from({ length: letzte + 1 }, (_, i) =>
       `<button data-aktion="koch-seite" data-wert="${i}" class="${i < k.seite ? "an" : ""}${i === k.seite ? " jetzt" : ""}"
         aria-label="${esc(name(i))}"${i === k.seite ? ` aria-current="step"` : ""}><i></i></button>`).join("")}</div>` : "";
     const weiter = k.seite >= letzte
-      ? `<button class="gross weiter" data-aktion="koch-ende">Zum Rezept</button>`
-      : `<button class="gross weiter" data-aktion="koch-weiter">${k.seite === 0 ? "Los geht’s ›" : k.seite === n ? "Fertig ✓" : "Weiter ›"}</button>`;
+      ? `<button class="gross weiter" data-aktion="koch-ende">${esc(t("Zum Rezept"))}</button>`
+      : `<button class="gross weiter" data-aktion="koch-weiter">${esc(k.seite === 0 ? t("Los geht’s ›") : k.seite === n ? t("Fertig ✓") : t("Weiter ›"))}</button>`;
     box.innerHTML = `
-      <header class="koch-kopf"><h2>${esc(r.titel || "Ohne Titel")}</h2>${fuer ? `<span class="wo">${esc(fuer)}</span>` : ""}
-        <button class="zu" data-aktion="koch-ende">Kochmodus beenden ✕</button></header>
+      <header class="koch-kopf"><h2>${esc(r.titel || t("Ohne Titel"))}</h2>${fuer ? `<span class="wo">${esc(fuer)}</span>` : ""}
+        <button class="zu" data-aktion="koch-ende">${esc(t("Kochmodus beenden ✕"))}</button></header>
       <main class="koch-inhalt">${this._kochSeiteHtml()}</main>
       <footer class="koch-unten">
-        <button class="gross" data-aktion="koch-zurueck" aria-label="Zurück" ${k.seite === 0 ? "disabled" : ""}>‹<span class="lang"> Zurück</span></button>
+        <button class="gross" data-aktion="koch-zurueck" aria-label="${esc(t("Zurück"))}" ${k.seite === 0 ? "disabled" : ""}>‹<span class="lang"> ${esc(t("Zurück"))}</span></button>
         <div class="mitte"><span>${esc(stand)}</span>${punkte}</div>
         ${weiter}
       </footer>`;
@@ -2565,9 +2966,9 @@ class KochbuchPanel extends HTMLElement {
       if (k.basis) {
         const st = k.basis < 1 || k.portionen < 1 ? 0.5 : 1;
         portion = `<div class="koch-portionen">
-          <button data-aktion="koch-portion" data-wert="${-st}" aria-label="Weniger" ${k.portionen - st <= 0 ? "disabled" : ""}>−</button>
+          <button data-aktion="koch-portion" data-wert="${-st}" aria-label="${esc(t("Weniger"))}" ${k.portionen - st <= 0 ? "disabled" : ""}>−</button>
           <b>${esc(zahlDe(k.portionen))}</b> ${esc(p.einheit || "")}
-          <button data-aktion="koch-portion" data-wert="${st}" aria-label="Mehr">+</button></div>`;
+          <button data-aktion="koch-portion" data-wert="${st}" aria-label="${esc(t("Mehr"))}">+</button></div>`;
       } else if (p.einheit) {
         portion = `<div class="koch-portionen">${esc(p.einheit)}</div>`;
       }
@@ -2582,16 +2983,16 @@ class KochbuchPanel extends HTMLElement {
           <span class="m">${esc(zutatMenge(z, faktor))}</span>
           <span class="n">${esc(z.name)}${z.notiz ? `<span class="nz">, ${esc(z.notiz)}</span>` : ""}</span></button>`;
       });
-      return `<div class="koch-zkopf"><h3>Zutaten</h3>${portion}</div>
-        ${liste ? `<div class="koch-zutaten">${liste}</div>` : `<p class="ruhig">Im Rezept stehen keine Zutaten.</p>`}
-        <div class="koch-knoepfe"><button class="gross" data-aktion="einkaufsliste">Auf die Einkaufsliste</button>
-          ${liste ? `<span class="ruhig">Antippen hakt eine Zutat ab.</span>` : ""}</div>`;
+      return `<div class="koch-zkopf"><h3>${esc(t("Zutaten"))}</h3>${portion}</div>
+        ${liste ? `<div class="koch-zutaten">${liste}</div>` : `<p class="ruhig">${esc(t("Im Rezept stehen keine Zutaten."))}</p>`}
+        <div class="koch-knoepfe"><button class="gross" data-aktion="einkaufsliste">${esc(t("Auf die Einkaufsliste"))}</button>
+          ${liste ? `<span class="ruhig">${esc(t("Antippen hakt eine Zutat ab."))}</span>` : ""}</div>`;
     }
     if (k.seite > n) {
-      return `<div class="koch-fertig"><h3>Fertig – guten Appetit</h3>
-        <p class="ruhig">Wenn es geschmeckt hat: „Gekocht“ trägt es im Kochbuch ein.</p>
-        <div class="koch-knoepfe"><button class="gross weiter" data-aktion="gekocht">Gekocht</button>
-          <button class="gross" data-aktion="koch-ende">Zurück zum Rezept</button></div></div>`;
+      return `<div class="koch-fertig"><h3>${esc(t("Fertig – guten Appetit"))}</h3>
+        <p class="ruhig">${esc(t("Wenn es geschmeckt hat: „Gekocht“ trägt es im Kochbuch ein."))}</p>
+        <div class="koch-knoepfe"><button class="gross weiter" data-aktion="gekocht">${esc(t("Gekocht"))}</button>
+          <button class="gross" data-aktion="koch-ende">${esc(t("Zurück zum Rezept"))}</button></div></div>`;
     }
     const s = schritte[k.seite - 1] || {};
     const g = s.geraet && s.geraet.name ? s.geraet : null;
@@ -2602,15 +3003,15 @@ class KochbuchPanel extends HTMLElement {
         + `${d.fehlt ? `<span class="fehlt">${esc(d.fehlt)}</span>` : ""}</div>`;
       const knoepfe = [];
       if (this._timerEntitaet() && istZahl(g.dauer_min) && g.dauer_min > 0) {
-        knoepfe.push(`<button class="gross timer" data-aktion="timer-start" data-wert="${esc(g.dauer_min)}">Timer ${esc(dauer(g.dauer_min))}</button>`);
+        knoepfe.push(`<button class="gross timer" data-aktion="timer-start" data-wert="${esc(g.dauer_min)}">${esc(t("Timer {dauer}", { dauer: dauer(g.dauer_min) }))}</button>`);
         if (istZahl(g.dauer_bis_min) && g.dauer_bis_min > g.dauer_min) {
           knoepfe.push(`<button class="gross timer" data-aktion="timer-start" data-wert="${esc(g.dauer_bis_min)}">${esc(dauer(g.dauer_bis_min))}</button>`);
         }
       }
       if (knoepfe.length) timer = `<div class="koch-knoepfe">${knoepfe.join("")}</div>`;
     }
-    const h = s.hinweis && s.hinweis.text ? `<p class="koch-hinweis">${esc(s.hinweis.art ? `${s.hinweis.art}: ` : "")}${esc(s.hinweis.text)}</p>` : "";
-    return `<div class="koch-nr">Schritt ${k.seite} von ${n}</div>
+    const h = s.hinweis && s.hinweis.text ? `<p class="koch-hinweis">${esc(s.hinweis.art ? `${hinweisName(s.hinweis.art)}: ` : "")}${esc(s.hinweis.text)}</p>` : "";
+    return `<div class="koch-nr">${esc(t("Schritt {i} von {n}", { i: k.seite, n }))}</div>
       <p class="koch-text">${esc(s.text)}</p>${geraet}${h}${timer}`;
   }
 
@@ -2684,7 +3085,7 @@ class KochbuchPanel extends HTMLElement {
     if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
       if (!wachHinweisGezeigt) {
         wachHinweisGezeigt = true;
-        this._meldung("Bildschirm bleibt evtl. nicht an");
+        this._meldung(t("Bildschirm bleibt evtl. nicht an"));
       }
       return;
     }
@@ -2739,7 +3140,7 @@ class KochbuchPanel extends HTMLElement {
   _timerBezeichnung() {
     const id = (this._status && this._status.kueche_sensor) || "sensor.recipe_kladde_kuche";
     const s = this._hass && this._hass.states ? this._hass.states[id] : null;
-    return (s && s.attributes && s.attributes.timer_bezeichnung) || "Kochbuch-Timer";
+    return (s && s.attributes && s.attributes.timer_bezeichnung) || t("Kochbuch-Timer");
   }
 
   _timerAktualisieren() {
@@ -2776,11 +3177,11 @@ class KochbuchPanel extends HTMLElement {
       leiste.hidden = !modus;
       leiste.classList.toggle("um", modus === "um");
       if (modus === "um") {
-        leiste.innerHTML = `<span class="zeit">00:00</span><span class="was"><b>Zeit ist um</b>${esc(bez)}</span>
-          <button data-aktion="timer-ok">OK</button>`;
+        leiste.innerHTML = `<span class="zeit">00:00</span><span class="was"><b>${esc(t("Zeit ist um"))}</b>${esc(bez)}</span>
+          <button data-aktion="timer-ok">${esc(t("OK"))}</button>`;
       } else if (modus) {
-        leiste.innerHTML = `<span class="zeit"></span><span class="was"><b>${modus === "laeuft" ? "läuft" : "angehalten"}</b>${esc(bez)}</span>
-          <button data-aktion="timer-stopp">Stopp</button>`;
+        leiste.innerHTML = `<span class="zeit"></span><span class="was"><b>${esc(modus === "laeuft" ? t("läuft") : t("angehalten"))}</b>${esc(bez)}</span>
+          <button data-aktion="timer-stopp">${esc(t("Stopp"))}</button>`;
       } else {
         leiste.innerHTML = "";
       }
@@ -2805,7 +3206,7 @@ class KochbuchPanel extends HTMLElement {
     try {
       await this._ws({ type: "recipe_kladde/timer", aktion: "start", rezept_id: k.rezept.id, schritt: k.seite, minuten });
       this._timerUmBis = 0;
-      this._meldung(`Timer läuft: ${dauer(minuten)}`);
+      this._meldung(t("Timer läuft: {dauer}", { dauer: dauer(minuten) }));
     } catch (err) {
       this._meldung(fehlerText(err));
     }
@@ -2909,7 +3310,7 @@ class KochbuchPanel extends HTMLElement {
       case "bild-gross": {
         const quelle = this._form ? this._form.bilder : (this._rezept && this._rezept.bilder) || [];
         const b = quelle.find((x) => String(x.id) === el.dataset.bild);
-        if (b) this._bilderZeigen([b], this._form ? "Vorlage" : this._rezept.titel || "Bild");
+        if (b) this._bilderZeigen([b], this._form ? t("Vorlage") : this._rezept.titel || t("Bild"));
         break;
       }
       // Küche (Stufe 2)
@@ -2945,12 +3346,12 @@ class KochbuchPanel extends HTMLElement {
       case "timer-start": this._timerStarten(Number(el.dataset.wert)); break;
       case "timer-stopp": this._timerStoppen(); break;
       case "timer-ok": this._timerUmBis = 0; this._timerAktualisieren(); break;
-      case "originale": this._bilderZeigen((this._rezept.bilder || []).filter((b) => b.art === "original"), "Original"); break;
+      case "originale": this._bilderZeigen((this._rezept.bilder || []).filter((b) => b.art === "original"), bildartName("original")); break;
       case "gekocht": this._gekocht(); break;
       case "bestaetigen": this._bestaetigen(); break;
-      case "papierkorb": this._inPapierkorb(Number(el.dataset.id), el.dataset.titel || "Ohne Titel"); break;
+      case "papierkorb": this._inPapierkorb(Number(el.dataset.id), el.dataset.titel || t("Ohne Titel")); break;
       case "wiederherstellen": this._wiederherstellen(Number(el.dataset.id)); break;
-      case "loeschen": this._loeschen(Number(el.dataset.id), el.dataset.titel || "Ohne Titel"); break;
+      case "loeschen": this._loeschen(Number(el.dataset.id), el.dataset.titel || t("Ohne Titel")); break;
       case "antwort": this._schichtSchliessen(el.dataset.wert); break;
       case "schliessen": this._schichtSchliessen(null); break;
       case "zum-eingang": this._schichtSchliessen(null); this._gehe(`${BASIS}/eingang`); break;

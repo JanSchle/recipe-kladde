@@ -64,7 +64,7 @@ async def ws_status(hass, connection, msg, kb) -> dict:
         "timer": kb.timer_ziel,
         "handschrift": kb.handschrift,
         "ki": kb.ki_info(),
-        "einstellungen": einstellungen(kb.geraete()),
+        "einstellungen": einstellungen(kb.geraete(), hass.config.language),
     }
 
 

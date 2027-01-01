@@ -9,6 +9,8 @@ Home-Assistant-Instanz (SQLite, Bilder als Dateien), nicht in einem Cloud-Dienst
 
 [![Prüfung](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml/badge.svg)](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml)
 
+![Übersicht von Recipe Kladde mit drei Beispielrezepten](docs/images/de/uebersicht.jpg)
+
 ## Das Besondere: deine echten Küchengeräte
 
 Recipe Kladde kennt **die Geräte in deiner Küche, Modell für Modell**. Ein Gerätekatalog enthält die echten
@@ -26,7 +28,9 @@ Im Katalog stehen derzeit:
 | Küchenmaschinen | Küchenmaschine (allgemein), Kenwood Cooking Chef XL (Rührelemente und Aufsätze) |
 | Kochfelder | Herd, Induktionskochfeld (allgemein), BORA Professional 2.0 PKFI11 und PKT11 (Tepan) |
 
-Marken- und Modellnamen dienen nur dazu, die Geräte zu benennen; das Projekt gehört zu keinem Hersteller.
+Ein Gerät, das in einer deutschen Home-Assistant-Installation angelegt wird, trägt die deutschen Namen aus der
+deutschen Gebrauchsanweisung; in jeder anderen Sprache bekommt es englische Namen. Marken- und Modellnamen dienen
+nur dazu, die Geräte zu benennen; das Projekt gehört zu keinem Hersteller.
 
 Jedes Gerät ist ein eigener Eintrag auf der Seite der Integration (**Küchengerät hinzufügen**), aus dem Katalog
 oder von Hand als **eigenes Gerät**. Jeder Eintrag lässt sich neu konfigurieren oder löschen; ein neuer Name wird
@@ -34,6 +38,29 @@ in allen Rezepten nachgezogen. Beim eigenen Gerät erscheinen nur die Felder, di
 KI-Assistent kann Geräte anlegen, mit den Aktionen „Gerät aus dem Katalog hinzufügen“ und „Eigenes Gerät
 speichern“ (zum Beispiel nach dem Lesen der Gebrauchsanweisung). Weitere
 Marken und Modelle sind geplant; Beiträge mit Verweis auf die Gebrauchsanweisung sind willkommen.
+
+## Drei Beispielrezepte
+
+Die Bilder auf dieser Seite zeigen drei Beispielrezepte, eigens für diese Beschreibung geschrieben und mit den
+allgemeinen Geräten aus dem Katalog (Backofen, Küchenmaschine, Induktionskochfeld): **Zwetschgendatschi**,
+**Kartoffelgulasch** und **Bratäpfel mit Vanillesoße**. Die Zeichnungen stehen für Fotos der Gerichte.
+
+**Die Rezeptseite** zeigt ein Rezept wie eine Seite in einer Kladde, mit Portionsrechner (die Zutaten werden
+umgerechnet und so gerundet, wie man abmisst) und einem Kasten für Kochmodus, Einkaufsliste, Drucken und
+Bearbeiten.
+
+![Rezeptseite: Zwetschgendatschi mit Zutaten und den ersten Schritten](docs/images/de/rezept.jpg)
+
+**Gerätestempel** stehen unter jedem Schritt und sagen, welches Gerät, welche Betriebsart oder Stufe, welche
+Temperatur und wie lange. Ein gestrichelter Stempel zeigt etwas, das die KI ergänzt und nicht aus dem Original
+gelesen hat, hier die Betriebsart der Bratäpfel, bis es jemand bestätigt.
+
+![Zubereitung der Bratäpfel mit Gerätestempeln für Backofen, Kochfeld und Küchenmaschine](docs/images/de/schritte.jpg)
+
+**Der Kochmodus** zeigt einen Schritt pro Bildschirm in großer Schrift, für ein Tablet in der Küche, mit den
+Geräteeinstellungen als große Felder.
+
+![Kochmodus: Schritt 6 des Zwetschgendatschi mit Backofen, Ober-/Unterhitze, 190 °C, Ebene 2](docs/images/de/kochmodus.jpg)
 
 ## Funktionen
 
@@ -135,8 +162,12 @@ können.
 
 ## Sprachen
 
-Einrichtung, Einstellungen und Aktionen: Deutsch und Englisch. **Die Rezeptseite selbst ist vorerst nur auf
-Deutsch**; eine englische Fassung ist geplant.
+Einrichtung, Einstellungen, Aktionen und die Rezeptseite: Deutsch und Englisch. Die Rezeptseite richtet sich
+nach der Sprache der jeweiligen Home-Assistant-Benutzer; alle Sprachen außer Deutsch bekommen Englisch.
+Kategorien, Schwierigkeit und Quellarten sind unter festen Schlüsseln gespeichert und erscheinen in der Sprache
+der Benutzer, so können sich deutsch- und englischsprachige Benutzer ein Kochbuch teilen. Rezepttexte bleiben in
+der Sprache, in der sie geschrieben sind; die KI schreibt neue Rezepte in der Sprache der
+Home-Assistant-Installation.
 
 ## Datenschutz
 

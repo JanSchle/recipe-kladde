@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "recipe_kladde"
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 
 PANEL_URL = "recipe_kladde"
 PANEL_ELEMENT = "recipe-kladde-panel"
@@ -49,14 +49,26 @@ EINHEITEN = [
     "g", "kg", "ml", "l", "TL", "EL", "Prise", "Prisen", "Stück", "Packung",
     "Becher", "Bund", "Zehe", "Dose", "Tasse", "Scheibe", "Blatt",
 ]
+# Einheiten für englische Installationen (Vorschläge im Formular und für die KI; Einheiten sind freier Text)
+EINHEITEN_EN = [
+    "g", "kg", "ml", "l", "tsp", "tbsp", "cup", "pinch", "pinches", "piece", "pack",
+    "pot", "bunch", "clove", "can", "slice", "leaf", "oz", "lb",
+]
 
 
-def einstellungen(geraete: list[dict]) -> dict:
-    """Einstellungen, wie die Seite sie in recipe_kladde/status bekommt (Geräte aus den Optionen)."""
+def einheiten_fuer(sprache: str | None) -> list[str]:
+    return EINHEITEN if str(sprache or "de").lower().startswith("de") else EINHEITEN_EN
+
+
+def einstellungen(geraete: list[dict], sprache: str | None = None) -> dict:
+    """Einstellungen, wie die Seite sie in recipe_kladde/status bekommt (Geräte aus den Optionen).
+
+    Kategorien, Schwierigkeiten und Quellarten sind feste deutsche Schlüssel; die Seite übersetzt sie nur in der
+    Anzeige. Einheiten sind Vorschläge in der Sprache der Installation."""
     return {
         "kategorien": KATEGORIEN,
         "geraete": geraete,
-        "einheiten": EINHEITEN,
+        "einheiten": einheiten_fuer(sprache),
         "schwierigkeiten": SCHWIERIGKEITEN,
         "quellarten": list(QUELLARTEN),
     }

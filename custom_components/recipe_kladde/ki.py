@@ -28,7 +28,7 @@ import aiohttp
 
 from homeassistant.core import HomeAssistant
 
-from .const import EINHEITEN, KATEGORIEN, QUELLARTEN, SCHWIERIGKEITEN
+from .const import KATEGORIEN, QUELLARTEN, SCHWIERIGKEITEN, einheiten_fuer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,7 +148,7 @@ async def verbindung_testen(hass: HomeAssistant, einstellung: dict) -> list[str]
 
 # ---------------------------------------------------------------------------------------------- Rezept lesen
 
-def _anweisung(geraete: list[dict]) -> str:
+def _anweisung(geraete: list[dict], sprache: str | None = None) -> str:
     """Systemanweisung: Format, Regeln und die eingestellten Geräte mit Betriebsarten und Zubehör."""
     zeilen = []
     for g in geraete:
@@ -170,6 +170,16 @@ def _anweisung(geraete: list[dict]) -> str:
                 f"{x['name']}={x['temperatur_c']} °C" for x in g["stufen_info"] if x.get("temperatur_c") is not None))
         zeilen.append("; ".join(teile))
     geraete_text = "\n".join(zeilen) or "- (keine Geräte eingestellt: Feld geraet weglassen)"
+    deutsch = str(sprache or "de").lower().startswith("de")
+    if deutsch:
+        sprachregel = "- Alle Texte auf Deutsch.\n- Amerikanische Maße (cups, oz, °F) in Gramm, Milliliter und °C umrechnen."
+    else:
+        sprachregel = (
+            "- Alle Texte (titel, untertitel, beschreibung, schlagworte, gruppe, Zutatennamen, notiz, Schritte, "
+            "hinweis.text, Notizen) auf Englisch, auch wenn das Original eine andere Sprache hat. Die Werte für "
+            "kategorie, schwierigkeit, quelle.art und hinweis.art bleiben genau die deutschen Schlüssel von oben.\n"
+            "- Temperaturen immer in °C (°F umrechnen); cups und oz dürfen bleiben."
+        )
     return f"""Du überträgst Rezepte in ein Familienkochbuch. Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach.
 
 Format (Felder ohne Wert weglassen):
@@ -187,8 +197,8 @@ Format (Felder ohne Wert weglassen):
 
 Regeln:
 - Kategorie eine von: {', '.join(KATEGORIEN)}. Schwierigkeit eine von: {', '.join(SCHWIERIGKEITEN)}.
-- Mengen und Zeiten als Zahlen (Dezimalpunkt), Spannen mit menge_bis bzw. dauer_bis_min. Einheiten möglichst aus: {', '.join(EINHEITEN)}.
-- Amerikanische Maße (cups, oz, °F) in Gramm, Milliliter und °C umrechnen.
+- Mengen und Zeiten als Zahlen (Dezimalpunkt), Spannen mit menge_bis bzw. dauer_bis_min. Einheiten möglichst aus: {', '.join(einheiten_fuer(sprache))}.
+{sprachregel}
 - Schritte in eigenen Worten, vollständig, in der Reihenfolge des Originals.
 - Geräte nur aus dieser Liste, Namen genau so schreiben:
 {geraete_text}
@@ -278,7 +288,7 @@ async def rezept_lesen(hass: HomeAssistant, einstellung: dict, geraete: list[dic
     inhalt.append(("text", "", auftrag))
     if len(inhalt) == 1 and not text:
         raise KiFehler("Es gibt nichts zum Auslesen (kein Foto und kein Text).")
-    system = _anweisung(geraete)
+    system = _anweisung(geraete, hass.config.language)
     aufruf = _anthropic if anbieter == "anthropic" else _openai
     verlauf: list[dict] = []
     for versuch in (1, 2):
