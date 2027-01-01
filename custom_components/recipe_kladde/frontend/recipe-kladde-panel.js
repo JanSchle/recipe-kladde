@@ -314,6 +314,7 @@ const STIL = `
   .portionen-feld { grid-column: span 2; }
   .portionen-feld .paar > input:first-child { flex: 0 0 76px; }
   .haken { display: flex; gap: 8px; align-items: center; font-size: .92rem; }
+  .haken.entfernt small { opacity: .7; }
   .haken input { width: 18px; height: 18px; accent-color: var(--gruen); }
   .gruppe-haken { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   .zeilen { display: grid; gap: 8px; }
@@ -1168,6 +1169,7 @@ const EN = {
   "Eine Zutat pro Zeile. Eine Zeile mit Doppelpunkt am Ende beginnt eine neue Gruppe.": "One ingredient per line. A line ending with a colon starts a new group.",
   "Was passiert": "What happens",
   "Gerät": "Appliance",
+  "nicht mehr eingestellt": "no longer set up",
   "ohne Gerät": "no appliance",
   "Schritt entfernen": "Remove step",
   "+ Schritt": "+ Step",
@@ -1969,7 +1971,12 @@ class KochbuchPanel extends HTMLElement {
     const f = this._form, e = this._einst;
     const feld = (name, inhalt, pfad, breit, pflicht) =>
       `<label class="feld${breit ? " breit" : ""}${pfad ? this._fk(pfad) : ""}"><span>${esc(name)}${pflicht ? " <em>*</em>" : ""}</span>${inhalt}${pfad ? this._fe(pfad) : ""}</label>`;
-    const geraete = e.geraete.map((g) => `<label class="haken"><input type="checkbox" data-geraet="${esc(g.name)}"${f.geraete.includes(g.name) ? " checked" : ""}> ${esc(g.name)}</label>`).join("");
+    // Entfernte Geräte, die noch im Rezept stehen, bleiben als Haken sichtbar, damit man sie abwählen kann.
+    const eingestellt = e.geraete.map((g) => g.name);
+    const entfernt = f.geraete.filter((n) => !eingestellt.includes(n));
+    const geraete = eingestellt.map((n) => `<label class="haken"><input type="checkbox" data-geraet="${esc(n)}"${f.geraete.includes(n) ? " checked" : ""}> ${esc(n)}</label>`)
+      .concat(entfernt.map((n) => `<label class="haken entfernt"><input type="checkbox" data-geraet="${esc(n)}" checked> ${esc(n)} <small>(${esc(t("nicht mehr eingestellt"))})</small></label>`))
+      .join("");
     return `
       <div class="raster">
         ${feld(t("Titel"), this._eingabeFeld("titel", f.titel, { platz: t("z. B. Omas Apfelkuchen") }), "titel", true, true)}
@@ -2048,7 +2055,9 @@ class KochbuchPanel extends HTMLElement {
         <div class="inhalt">
           <label class="feld${this._fk(`${p}.text`)}"><span>${esc(t("Was passiert"))}</span>
             <textarea data-f="${p}.text" rows="${Math.min(6, Math.max(2, Math.ceil(s.text.length / 70)))}">${esc(s.text)}</textarea>${this._fe(`${p}.text`)}</label>
-          <label class="feld" style="max-width:280px"><span>${esc(t("Gerät"))}</span>${this._auswahl(`${p}.geraet`, s.geraet, namen, { leer: t("ohne Gerät") })}</label>
+          <label class="feld" style="max-width:280px"><span>${esc(t("Gerät"))}</span>${this._auswahl(`${p}.geraet`, s.geraet,
+            s.geraet && !namen.includes(s.geraet) ? [...namen, s.geraet] : namen,
+            { leer: t("ohne Gerät"), anzeige: (n) => (namen.includes(n) ? n : `${n} (${t("nicht mehr eingestellt")})`) })}</label>
           ${s.geraet ? this._geraetFelderHtml(s, p) : ""}
           ${s.hinweis && s.hinweis.art ? `<div class="zhinweis">${esc(hinweisName(s.hinweis.art))}${s.hinweis.text ? `: ${esc(s.hinweis.text)}` : ""}</div>` : ""}
         </div>
@@ -2793,7 +2802,6 @@ class KochbuchPanel extends HTMLElement {
     const herkunft = location.origin;
     return `<!DOCTYPE html><html lang="${SPRACHE === "de" ? "de" : "en"}"><head><meta charset="utf-8"><title>${esc(r.titel || t("Rezept"))}</title>
       <base href="${esc(herkunft)}/">
-      <link rel="stylesheet" href="${esc(herkunft)}/local/fonts/fonts.css">
       <style>${schriftRegeln()}</style><style>${DRUCKSTIL}</style></head><body>
       ${bildUrl ? `<img class="foto" src="${esc(bildUrl)}" alt="">` : ""}
       <h1>${esc(r.titel || t("Ohne Titel"))}</h1>

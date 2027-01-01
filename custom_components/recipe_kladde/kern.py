@@ -22,7 +22,7 @@ from .const import (
 )
 from . import ki as ki_modul
 from .db import Datenbank, jetzt
-from .pruefen import RezeptFehler, bildart_pruefen, rezept_bereinigen
+from .pruefen import RezeptFehler, bildart_pruefen, gespeicherte_geraete, rezept_bereinigen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -284,7 +284,13 @@ class Kochbuch:
     ) -> int:
         if not self.darf_bearbeiten(user):
             raise RezeptFehler("Du darfst hier nur lesen.")
-        rezept = rezept_bereinigen(rezept_roh, self.geraete())
+        bekannt: set[str] = set()
+        if rezept_id is not None:
+            gespeichert = await self.hass.async_add_executor_job(self.db.rezept, rezept_id)
+            if gespeichert is None:
+                raise RezeptFehler(f"Rezept {rezept_id} gibt es nicht.")
+            bekannt = gespeicherte_geraete(gespeichert)
+        rezept = rezept_bereinigen(rezept_roh, self.geraete(), bekannt)
         if status is not None and status not in STATUS:
             raise RezeptFehler(f"Status muss {', '.join(STATUS)} sein.")
         person = self.person(user)
@@ -393,7 +399,9 @@ class Kochbuch:
         if geraete.finden(self.geraete(), neu) is None:
             raise RezeptFehler(f"Das Gerät „{neu}“ ist nicht eingestellt (Einstellungen → Küchengeräte).")
         betroffen: list[dict] = []
+        eingestellt = self.geraete()
         for r in await self.hass.async_add_executor_job(self.db.alle_daten):
+            bekannt = gespeicherte_geraete(r)
             treffer = False
             for s in r.get("schritte") or []:
                 g = s.get("geraet")
@@ -405,6 +413,12 @@ class Kochbuch:
                 r["geraete"] = list(dict.fromkeys(liste))
                 treffer = True
             if treffer:
+                # Vorab prüfen, damit ein fehlerhaftes Rezept nicht mitten in der Schleife abbricht
+                # und die übrigen Rezepte den alten Namen behalten.
+                try:
+                    rezept_bereinigen(r, eingestellt, bekannt)
+                except RezeptFehler as err:
+                    raise RezeptFehler(f"„{r.get('titel')}“ (Rezept {r['id']}): {err}") from err
                 betroffen.append(r)
         if not probe:
             for r in betroffen:

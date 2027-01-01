@@ -93,12 +93,13 @@ def _ssl_fuer(url: str, nur_pq: bool) -> ssl.SSLContext | bool:
 
 
 async def _anfrage(hass: HomeAssistant, methode: str, url: str, nur_pq: bool, kopf: dict,
-                   daten: dict | None = None) -> dict:
+                   koerper: bytes | None = None) -> dict:
+    """Schickt eine Anfrage an die KI. koerper: fertig kodiertes JSON (im Executor gebaut, siehe _json_koerper)."""
     ssl_einstellung = await hass.async_add_executor_job(_ssl_fuer, url, nur_pq)
     verbinder = aiohttp.TCPConnector(ssl=ssl_einstellung)
     try:
         async with aiohttp.ClientSession(connector=verbinder, timeout=ZEITLIMIT) as sitzung:
-            async with sitzung.request(methode, url, headers=kopf, json=daten) as antwort:
+            async with sitzung.request(methode, url, headers=kopf, data=koerper) as antwort:
                 text = await antwort.text()
                 if antwort.status >= 400:
                     raise KiFehler(f"Die KI antwortet mit Fehler {antwort.status}: {_kurz(text)}")
@@ -227,8 +228,12 @@ def _json_aus(text: str) -> dict:
     return daten
 
 
-async def _anthropic(hass: HomeAssistant, einstellung: dict, system: str, inhalt: list[dict],
-                     verlauf: list[dict]) -> str:
+def _json_koerper(daten: dict) -> bytes:
+    return json.dumps(daten, ensure_ascii=False).encode()
+
+
+def _anthropic_koerper(einstellung: dict, system: str, inhalt: list, verlauf: list[dict]) -> bytes:
+    """Baut den Anfrage-Körper samt Base64 der Dateien. Rechenlastig bei großen Dateien: im Executor aufrufen."""
     teile = []
     for art, mime, daten in inhalt:
         if art == "text":
@@ -240,16 +245,22 @@ async def _anthropic(hass: HomeAssistant, einstellung: dict, system: str, inhalt
             teile.append({"type": "image", "source": {"type": "base64", "media_type": mime,
                                                       "data": base64.b64encode(daten).decode()}})
     nachrichten = [{"role": "user", "content": teile}] + verlauf
+    return _json_koerper({
+        "model": einstellung.get("modell") or STANDARD_MODELL["anthropic"],
+        "max_tokens": 8000, "system": system, "messages": nachrichten,
+    })
+
+
+async def _anthropic(hass: HomeAssistant, einstellung: dict, system: str, inhalt: list,
+                     verlauf: list[dict]) -> str:
+    koerper = await hass.async_add_executor_job(_anthropic_koerper, einstellung, system, inhalt, verlauf)
     antwort = await _anfrage(hass, "POST", f"{_basis(einstellung)}/v1/messages", einstellung.get("nur_pq", False),
-                             _kopf(einstellung), {
-                                 "model": einstellung.get("modell") or STANDARD_MODELL["anthropic"],
-                                 "max_tokens": 8000, "system": system, "messages": nachrichten,
-                             })
+                             _kopf(einstellung), koerper)
     return "".join(t.get("text", "") for t in antwort.get("content", []) if t.get("type") == "text")
 
 
-async def _openai(hass: HomeAssistant, einstellung: dict, system: str, inhalt: list[dict],
-                  verlauf: list[dict]) -> str:
+def _openai_koerper(einstellung: dict, system: str, inhalt: list, verlauf: list[dict]) -> bytes:
+    """Wie _anthropic_koerper, im Format der OpenAI-kompatiblen Schnittstelle. Im Executor aufrufen."""
     teile = []
     for art, mime, daten in inhalt:
         if art == "text":
@@ -259,11 +270,17 @@ async def _openai(hass: HomeAssistant, einstellung: dict, system: str, inhalt: l
         else:
             teile.append({"type": "image_url",
                           "image_url": {"url": f"data:{mime};base64,{base64.b64encode(daten).decode()}"}})
+    nachrichten = [{"role": "system", "content": system}, {"role": "user", "content": teile}] + verlauf
+    return _json_koerper({"model": einstellung["modell"], "messages": nachrichten})
+
+
+async def _openai(hass: HomeAssistant, einstellung: dict, system: str, inhalt: list,
+                  verlauf: list[dict]) -> str:
     if not einstellung.get("modell"):
         raise KiFehler("Für die OpenAI-kompatible KI ist kein Modell eingestellt.")
-    nachrichten = [{"role": "system", "content": system}, {"role": "user", "content": teile}] + verlauf
+    koerper = await hass.async_add_executor_job(_openai_koerper, einstellung, system, inhalt, verlauf)
     antwort = await _anfrage(hass, "POST", f"{_basis(einstellung)}/chat/completions", einstellung.get("nur_pq", False),
-                             _kopf(einstellung), {"model": einstellung["modell"], "messages": nachrichten})
+                             _kopf(einstellung), koerper)
     try:
         return antwort["choices"][0]["message"]["content"] or ""
     except (KeyError, IndexError, TypeError) as err:

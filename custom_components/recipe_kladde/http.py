@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from http import HTTPStatus
+from pathlib import Path
 
 from aiohttp import web
 
@@ -23,6 +24,14 @@ def _recipe_kladde(hass: HomeAssistant):
     return hass.data.get(DOMAIN, {}).get("recipe_kladde")
 
 
+def _bild_pfad(basis: Path, rel: str) -> Path | None:
+    """Pfad einer Bilddatei unterhalb von basis, oder None. Greift aufs Dateisystem zu: im Executor aufrufen."""
+    pfad = (basis / rel).resolve()
+    if basis.resolve() not in pfad.parents or not pfad.is_file():
+        return None
+    return pfad
+
+
 class BildView(HomeAssistantView):
     """GET /api/recipe_kladde/bild/<id>/<gross|klein> – nur mit Anmeldung oder signierter Adresse."""
 
@@ -39,8 +48,8 @@ class BildView(HomeAssistantView):
         if b is None:
             return web.Response(status=HTTPStatus.NOT_FOUND)
         rel = b["datei_klein"] if groesse == "klein" and b["datei_klein"] else b["datei_gross"]
-        pfad = (kb.basis / rel).resolve()
-        if kb.basis.resolve() not in pfad.parents or not pfad.is_file():
+        pfad = await hass.async_add_executor_job(_bild_pfad, kb.basis, rel)
+        if pfad is None:
             return web.Response(status=HTTPStatus.NOT_FOUND)
         kopf = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
         typ = "image/jpeg" if rel.endswith(".jpg") else b["typ"]

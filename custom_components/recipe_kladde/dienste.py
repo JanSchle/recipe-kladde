@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.service import async_register_admin_service
 
 from . import bilder
 from .const import BILDARTEN, DOMAIN, HERKUNFT, STATUS
@@ -84,7 +85,9 @@ def registrieren(hass: HomeAssistant) -> None:
             raise ServiceValidationError("Das Kochbuch ist nicht eingerichtet.")
         return k
 
-    def dienst(name: str):
+    def dienst(name: str, admin: bool = False):
+        """Registriert einen Dienst. admin=True: nur für Admins (ändert die Einstellungen der Integration)."""
+
         def dekorator(funktion):
             async def handler(call: ServiceCall) -> ServiceResponse:
                 try:
@@ -92,9 +95,14 @@ def registrieren(hass: HomeAssistant) -> None:
                 except (RezeptFehler, bilder.BildFehler) as err:
                     raise ServiceValidationError(str(err)) from err
 
-            hass.services.async_register(
-                DOMAIN, name, handler, schema=SCHEMATA[name], supports_response=SupportsResponse.ONLY
-            )
+            if admin:
+                async_register_admin_service(
+                    hass, DOMAIN, name, handler, schema=SCHEMATA[name], supports_response=SupportsResponse.ONLY
+                )
+            else:
+                hass.services.async_register(
+                    DOMAIN, name, handler, schema=SCHEMATA[name], supports_response=SupportsResponse.ONLY
+                )
             return funktion
 
         return dekorator
@@ -202,15 +210,15 @@ def registrieren(hass: HomeAssistant) -> None:
     async def geraete_katalog(call, k, user) -> dict[str, Any]:
         return k.katalog()
 
-    @dienst("geraet_hinzufuegen")
+    @dienst("geraet_hinzufuegen", admin=True)
     async def geraet_hinzufuegen(call, k, user) -> dict[str, Any]:
         return k.geraet_hinzufuegen(dict(call.data), user)
 
-    @dienst("geraet_vorlage_speichern")
+    @dienst("geraet_vorlage_speichern", admin=True)
     async def geraet_vorlage_speichern(call, k, user) -> dict[str, Any]:
         return k.vorlage_speichern(call.data["vorlage"], user)
 
-    @dienst("geraet_entfernen")
+    @dienst("geraet_entfernen", admin=True)
     async def geraet_entfernen(call, k, user) -> dict[str, Any]:
         return k.geraet_entfernen(call.data["name"], user)
 

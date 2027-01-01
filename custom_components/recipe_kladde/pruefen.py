@@ -80,7 +80,27 @@ def _hinweis(wert: Any, feld: str) -> dict | None:
     return {"art": art, "text": _text(wert.get("text"), f"{feld}.text", 300)}
 
 
-def _geraet_im_schritt(wert: Any, feld: str, geraete: list[dict]) -> dict | None:
+def gespeicherte_geraete(rezept: dict | None) -> set[str]:
+    """Gerätenamen, die schon in einem gespeicherten Rezept stehen (Geräteliste und Schritte).
+
+    Sie bleiben beim Speichern gültig, auch wenn das Gerät inzwischen entfernt wurde.
+    """
+    namen: set[str] = set()
+    if not isinstance(rezept, dict):
+        return namen
+    for name in rezept.get("geraete") or []:
+        if isinstance(name, str) and name:
+            namen.add(name)
+    for s in rezept.get("schritte") or []:
+        g = s.get("geraet") if isinstance(s, dict) else None
+        if isinstance(g, dict) and isinstance(g.get("name"), str) and g["name"]:
+            namen.add(g["name"])
+    return namen
+
+
+def _geraet_im_schritt(
+    wert: Any, feld: str, geraete: list[dict], bekannt: set[str] | frozenset[str] = frozenset()
+) -> dict | None:
     if not wert:
         return None
     wert = _dict(wert, feld)
@@ -88,7 +108,7 @@ def _geraet_im_schritt(wert: Any, feld: str, geraete: list[dict]) -> dict | None
     if not name:
         return None
     vorlage = finden(geraete, name)
-    if vorlage is None:
+    if vorlage is None and name not in bekannt:
         raise RezeptFehler(f"{feld}: unbekanntes Gerät „{name}“.")
     ergebnis: dict[str, Any] = {"name": name}
     for schluessel in ("betriebsart", "ruehrelement", "aufsatz", "einsatz", "stufe", "zone"):
@@ -97,7 +117,8 @@ def _geraet_im_schritt(wert: Any, feld: str, geraete: list[dict]) -> dict | None
         ergebnis[schluessel] = _zahl(wert.get(schluessel), f"{feld}.{schluessel}")
     ergebnis["vorheizen"] = bool(wert.get("vorheizen")) if wert.get("vorheizen") is not None else None
 
-    art = vorlage["art"]
+    # Ein entferntes Gerät, das schon im Rezept stand, hat keine Vorlage mehr: keine Pflichtfelder prüfen.
+    art = vorlage["art"] if vorlage is not None else None
     if art in ("ofen", "dampf") and not ergebnis["betriebsart"]:
         raise RezeptFehler(f"{feld}: Beim {name} fehlt die Betriebsart (z. B. Ober-/Unterhitze).")
     if art == "kuechenmaschine" and not (ergebnis["ruehrelement"] or ergebnis["aufsatz"]):
@@ -109,8 +130,12 @@ def zaehle_hinweise(rezept: dict) -> int:
     return sum(1 for z in rezept.get("zutaten", []) + rezept.get("schritte", []) if z.get("hinweis"))
 
 
-def rezept_bereinigen(roh: Any, geraete: list[dict]) -> dict:
-    """Gibt ein bereinigtes Rezept zurück oder wirft RezeptFehler. geraete: die eingestellten Geräte."""
+def rezept_bereinigen(roh: Any, geraete: list[dict], bekannt: set[str] | frozenset[str] = frozenset()) -> dict:
+    """Gibt ein bereinigtes Rezept zurück oder wirft RezeptFehler.
+
+    geraete: die eingestellten Geräte. bekannt: Gerätenamen, die schon im gespeicherten Rezept stehen
+    (siehe gespeicherte_geraete); sie werden auch angenommen, wenn das Gerät entfernt wurde.
+    """
     if not isinstance(roh, dict):
         raise RezeptFehler("Rezept: Objekt erwartet.")
     titel = _text(roh.get("titel"), "Titel", 200)
@@ -172,7 +197,7 @@ def rezept_bereinigen(roh: Any, geraete: list[dict]) -> dict:
         eintrag = {
             "nr": i,
             "text": text,
-            "geraet": _geraet_im_schritt(s.get("geraet"), f"Schritt {i}", geraete),
+            "geraet": _geraet_im_schritt(s.get("geraet"), f"Schritt {i}", geraete, bekannt),
             "hinweis": _hinweis(s.get("hinweis"), f"Schritt {i}.hinweis"),
         }
         schritte.append({k: v for k, v in eintrag.items() if v is not None})
@@ -180,7 +205,7 @@ def rezept_bereinigen(roh: Any, geraete: list[dict]) -> dict:
     im_rezept: list[str] = []
     for name in _liste(roh.get("geraete"), "Geräte", 10):
         name = _text(name, "Gerät", 60)
-        if name and finden(geraete, name) is None:
+        if name and finden(geraete, name) is None and name not in bekannt:
             raise RezeptFehler(f"Unbekanntes Gerät „{name}“.")
         if name and name not in im_rezept:
             im_rezept.append(name)

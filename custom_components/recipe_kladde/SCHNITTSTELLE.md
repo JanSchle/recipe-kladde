@@ -142,9 +142,9 @@ Alle mit Rückgabedaten. Bilder kommen vorher per `scp` nach `/config/recipe_kla
 | `recipe_kladde.gekocht` | `id`, `bewertung?` | `{anzahl, zuletzt}` |
 | `recipe_kladde.in_papierkorb` | `rezept_id` | `{rezept_id}` |
 | `recipe_kladde.geraete_katalog` | – | `{vorlagen: [{schluessel, titel, art}], eingestellt: [Gerät mit id]}` |
-| `recipe_kladde.geraet_hinzufuegen` | `vorlage` (Schlüssel aus dem Katalog), `name?`, `ebenen?`, `ruehrelemente?`, `aufsaetze?` | `{id, name}`; neuer Unter-Eintrag „geraet“ |
-| `recipe_kladde.geraet_vorlage_speichern` | `vorlage` (name, art, betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle) | `{id, name, ersetzt}`; eigenes Gerät als Unter-Eintrag, gleicher Name ersetzt es, z. B. per MCP aus einer Gebrauchsanweisung |
-| `recipe_kladde.geraet_entfernen` | `name` (oder Unter-Eintrags-ID) | `{entfernt}`; Rezepte behalten den Namen |
+| `recipe_kladde.geraet_hinzufuegen` | `vorlage` (Schlüssel aus dem Katalog), `name?`, `ebenen?`, `ruehrelemente?`, `aufsaetze?` | `{id, name}`; neuer Unter-Eintrag „geraet“; nur Admins |
+| `recipe_kladde.geraet_vorlage_speichern` | `vorlage` (name, art, betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle) | `{id, name, ersetzt}`; eigenes Gerät als Unter-Eintrag, gleicher Name ersetzt es, z. B. per MCP aus einer Gebrauchsanweisung; nur Admins |
+| `recipe_kladde.geraet_entfernen` | `name` (oder Unter-Eintrags-ID) | `{entfernt}`; Rezepte behalten den Namen und lassen sich weiter speichern; nur Admins |
 | `recipe_kladde.ki_auslesen` | `id` | `{id, titel, hinweise_offen, link}` (wie `recipe_kladde/ki_auslesen`) |
 | `recipe_kladde.ki_aus_text` | `text` | `{id, titel, hinweise_offen, link}` |
 | `recipe_kladde.geraet_umbenennen` | `alt`, `neu` (eingestelltes Gerät), `probe?` | `{alt, neu, probe, anzahl, rezepte: [{id, titel}]}`; ändert Schritte und Geräteliste aller Rezepte, jedes mit normaler Prüfung |
