@@ -1,6 +1,10 @@
 {
   "domain": "recipe_kladde",
   "name": "Recipe Kladde",
+  "categories": [
+    "appliances_cleaning.cooking",
+    "productivity_information.shopping_groceries"
+  ],
   "codeowners": [
     "@JanSchle"
   ],
