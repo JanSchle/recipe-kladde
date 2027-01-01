@@ -169,6 +169,18 @@ der Benutzer, so können sich deutsch- und englischsprachige Benutzer ein Kochbu
 der Sprache, in der sie geschrieben sind; die KI schreibt neue Rezepte in der Sprache der
 Home-Assistant-Installation.
 
+## Deinstallieren
+
+1. **Einstellungen → Geräte & Dienste → Recipe Kladde → ⋮ → Löschen** entfernt die Integration, ihre Seite in der
+   Seitenleiste, ihre Sensoren und ihre Einstellungen (auch einen gespeicherten KI-API-Schlüssel).
+2. **Marketplace → Recipe Kladde → ⋮ → Entfernen** entfernt die Dateien unter `custom_components/recipe_kladde`.
+3. Home Assistant neu starten.
+
+**Deine Rezepte bleiben mit Absicht erhalten:** Der Ordner `/config/recipe_kladde` mit Datenbank, Bildern,
+Eingang und Sicherungen bleibt stehen, damit die Rezepte eine Neuinstallation überstehen. Wer alles loswerden
+will, löscht diesen Ordner nach dem Deinstallieren von Hand. To-do-Listen und Timer-Helfer, die in den
+Einstellungen gewählt waren, gehören zu Home Assistant und bleiben unberührt.
+
 ## Datenschutz
 
 Rezepte, Bilder und Einstellungen bleiben in deiner Home-Assistant-Instanz. Die Seite lädt nichts aus dem

@@ -169,6 +169,18 @@ are stored under fixed keys and shown in the user's language, so a German and an
 cookbook. Recipe texts stay in the language they were written in; the AI writes new recipes in the language of
 the Home Assistant installation.
 
+## Uninstall
+
+1. **Settings → Devices & services → Recipe Kladde → ⋮ → Delete** removes the integration, its page in the
+   sidebar, its sensors and its settings (including a stored AI API key).
+2. **Marketplace → Recipe Kladde → ⋮ → Remove** removes the files under `custom_components/recipe_kladde`.
+3. Restart Home Assistant.
+
+**Your recipes are kept on purpose:** the folder `/config/recipe_kladde` with the database, images, inbox and
+backups stays, so your recipes survive a reinstall. To remove everything, delete this folder by hand after
+uninstalling. To-do lists and timer helpers you chose in the settings belong to Home Assistant and are not
+touched.
+
 ## Privacy
 
 Recipes, images and settings stay in your Home Assistant instance. The page loads nothing from the internet.
