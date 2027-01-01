@@ -1,0 +1,453 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Recipe Kladde einrichten",
+        "description": "Dein Rezeptbuch als eigene Seite in Home Assistant. Der Assistent fragt nacheinander nach Name, KI-Anbindung, Küchengeräten und Einkaufsliste; alles lässt sich später unter „Konfigurieren“ ändern. Daten liegen unter /config/recipe_kladde.",
+        "data": {
+          "name": "Name in der Seitenleiste",
+          "ueberschrift": "Überschrift der Seite"
+        }
+      },
+      "ki": {
+        "title": "KI-Anbindung",
+        "description": "Ohne KI-Anbindung funktioniert das Kochbuch nur eingeschränkt: Rezepte aus Fotos, Buchseiten, PDFs oder Webseiten muss man dann von Hand abtippen. Mit KI wird daraus in Sekunden ein Entwurf mit Geräten, Betriebsarten und Stufen deiner Küche.\n\n• Steuerung per MCP: Ein KI-Assistent außerhalb von Home Assistant (z. B. Claude Code mit ha-mcp) liest Fotos und legt Rezepte über die Dienste des Kochbuchs an. Kein API-Schlüssel in Home Assistant nötig.\n• Claude (Anthropic-API): Home Assistant fragt Claude direkt, mit deinem API-Schlüssel.\n• OpenAI oder kompatibel: OpenAI oder eine lokale KI im eigenen Netz (Ollama, LM Studio, vLLM, LocalAI) über deren OpenAI-kompatible Schnittstelle.\n• Keine: alles von Hand.",
+        "data": {
+          "anbieter": "Anbindung"
+        }
+      },
+      "ki_zugang": {
+        "title": "Zugang zur KI",
+        "description": "Adresse, API-Schlüssel und Modell. Für eine lokale KI die Adresse der OpenAI-kompatiblen Schnittstelle, z. B. http://192.168.1.20:11434/v1 (Ollama) oder http://192.168.1.20:1234/v1 (LM Studio); ein Schlüssel ist dort meist nicht nötig. Das Modell muss Bilder verstehen, damit Fotos gelesen werden können. Ein leerer Schlüssel behält den bisherigen. Die Verbindung wird beim Speichern geprüft.",
+        "data": {
+          "url": "Adresse der Schnittstelle",
+          "schluessel": "API-Schlüssel",
+          "modell": "Modell",
+          "nur_pq": "Nur quantensicher verbinden"
+        },
+        "data_description": {
+          "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch.",
+          "modell": "Für Claude leer lassen = claude-sonnet-5-6."
+        }
+      },
+      "geraete": {
+        "title": "Küchengeräte",
+        "description": "Wähle die Geräte, die es in deiner Küche gibt. Für jedes Gerät fragt der nächste Schritt nach Namen und Zubehör. Rezeptschritte verweisen auf den Namen des Geräts: Wer einen Namen ändert, sollte vorhandene Rezepte anpassen (Dienst „Gerät umbenennen“).",
+        "data": {
+          "vorlagen": "Geräte aus dem Katalog",
+          "eigenes": "Zusätzlich ein eigenes Gerät von Hand anlegen"
+        }
+      },
+      "geraet": {
+        "title": "{geraet}",
+        "description": "Name, unter dem das Gerät in den Rezepten steht, und was du dazu hast.",
+        "data": {
+          "name": "Name",
+          "ebenen": "Einschubebenen",
+          "ruehrelemente": "Rührelemente",
+          "aufsaetze": "Aufsätze"
+        }
+      },
+      "eigenes_geraet": {
+        "title": "Eigenes Gerät",
+        "description": "Ein Gerät, das nicht im Katalog steht. Betriebsarten (Backofen, Dampfgarer) je Zeile als „Name; Vorschlag °C; Minimum; Maximum“, z. B. „Umluft; 160; 50; 250“. Zonen, Stufen, Rührelemente und Aufsätze mit Komma getrennt. Alternativ legt ein KI-Assistent Geräte per MCP an (Dienst „Eigenes Gerät speichern“), etwa aus der Gebrauchsanweisung.",
+        "data": {
+          "name": "Name",
+          "art": "Art",
+          "betriebsarten": "Betriebsarten",
+          "ebenen": "Einschubebenen",
+          "zonen": "Zonen",
+          "stufen": "Stufen",
+          "ruehrelemente": "Rührelemente",
+          "aufsaetze": "Aufsätze",
+          "weiteres": "Danach noch ein Gerät anlegen"
+        }
+      },
+      "kueche": {
+        "title": "Küche",
+        "description": "Beide Angaben sind freiwillig. Ohne Timer zeigt der Kochmodus keine Timer-Knöpfe; ohne Einkaufsliste wählt man die Liste im Dialog.",
+        "data": {
+          "einkaufsliste": "Einkaufsliste (To-do-Liste)",
+          "timer": "Timer-Helfer für den Kochmodus"
+        }
+      }
+    },
+    "error": {
+      "name_doppelt": "Diesen Namen hat schon ein anderes Gerät.",
+      "verbindung": "Verbindung zur KI fehlgeschlagen: {fehler}",
+      "modell_fehlt": "Bitte ein Modell angeben.",
+      "vorlage": "{fehler}"
+    },
+    "abort": {
+      "single_instance_allowed": "Das Kochbuch ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kochbuch: Einstellungen",
+        "menu_options": {
+          "allgemein": "Allgemein: Name, Rechte, Handschrift",
+          "ki": "KI-Anbindung",
+          "kueche": "Küche: Einkaufsliste und Timer",
+          "geraete": "Küchengeräte aus dem Katalog",
+          "eigene": "Eigene Geräte anlegen oder löschen"
+        }
+      },
+      "allgemein": {
+        "title": "Allgemein",
+        "description": "Name in der Seitenleiste und Überschrift der Seite (leer = wie der Name). Wer bei „Nur lesen“ steht, darf das Kochbuch nur lesen, „gekocht“ markieren, kochen und Zutaten auf die Einkaufsliste setzen (z. B. ein Wandtablet). Alle anderen Personen dürfen Rezepte anlegen und bearbeiten.",
+        "data": {
+          "name": "Name in der Seitenleiste",
+          "ueberschrift": "Überschrift der Seite",
+          "nur_lesen": "Nur lesen",
+          "handschrift": "Notizen in Handschrift von"
+        },
+        "data_description": {
+          "handschrift": "Namen mit Komma getrennt. Notizen dieser Personen erscheinen in der Haupt-Handschrift, die anderer in der zweiten. Leer = alle in der Haupt-Handschrift."
+        }
+      },
+      "ki": {
+        "title": "KI-Anbindung",
+        "description": "Ohne KI-Anbindung funktioniert das Kochbuch nur eingeschränkt: Rezepte aus Fotos, Buchseiten, PDFs oder Webseiten muss man dann von Hand abtippen. Mit KI wird daraus in Sekunden ein Entwurf mit Geräten, Betriebsarten und Stufen deiner Küche.\n\n• Steuerung per MCP: Ein KI-Assistent außerhalb von Home Assistant (z. B. Claude Code mit ha-mcp) liest Fotos und legt Rezepte über die Dienste des Kochbuchs an. Kein API-Schlüssel in Home Assistant nötig.\n• Claude (Anthropic-API): Home Assistant fragt Claude direkt, mit deinem API-Schlüssel.\n• OpenAI oder kompatibel: OpenAI oder eine lokale KI im eigenen Netz (Ollama, LM Studio, vLLM, LocalAI) über deren OpenAI-kompatible Schnittstelle.\n• Keine: alles von Hand.",
+        "data": {
+          "anbieter": "Anbindung"
+        }
+      },
+      "ki_zugang": {
+        "title": "Zugang zur KI",
+        "description": "Adresse, API-Schlüssel und Modell. Für eine lokale KI die Adresse der OpenAI-kompatiblen Schnittstelle, z. B. http://192.168.1.20:11434/v1 (Ollama) oder http://192.168.1.20:1234/v1 (LM Studio); ein Schlüssel ist dort meist nicht nötig. Das Modell muss Bilder verstehen, damit Fotos gelesen werden können. Ein leerer Schlüssel behält den bisherigen. Die Verbindung wird beim Speichern geprüft.",
+        "data": {
+          "url": "Adresse der Schnittstelle",
+          "schluessel": "API-Schlüssel",
+          "modell": "Modell",
+          "nur_pq": "Nur quantensicher verbinden"
+        },
+        "data_description": {
+          "nur_pq": "Nur Gegenstellen mit X25519MLKEM768 annehmen. Aus: quantensicher, wenn die Gegenstelle es kann, sonst klassisch.",
+          "modell": "Für Claude leer lassen = claude-sonnet-5-6."
+        }
+      },
+      "kueche": {
+        "title": "Küche",
+        "description": "Beide Angaben sind freiwillig. Ohne Timer zeigt der Kochmodus keine Timer-Knöpfe; ohne Einkaufsliste wählt man die Liste im Dialog.",
+        "data": {
+          "einkaufsliste": "Einkaufsliste (To-do-Liste)",
+          "timer": "Timer-Helfer für den Kochmodus"
+        }
+      },
+      "geraete": {
+        "title": "Küchengeräte",
+        "description": "Wähle die Geräte, die es in deiner Küche gibt. Für jedes Gerät fragt der nächste Schritt nach Namen und Zubehör. Rezeptschritte verweisen auf den Namen des Geräts: Wer einen Namen ändert, sollte vorhandene Rezepte anpassen (Dienst „Gerät umbenennen“).",
+        "data": {
+          "vorlagen": "Geräte aus dem Katalog",
+          "eigenes": "Zusätzlich ein eigenes Gerät von Hand anlegen"
+        }
+      },
+      "geraet": {
+        "title": "{geraet}",
+        "description": "Name, unter dem das Gerät in den Rezepten steht, und was du dazu hast.",
+        "data": {
+          "name": "Name",
+          "ebenen": "Einschubebenen",
+          "ruehrelemente": "Rührelemente",
+          "aufsaetze": "Aufsätze"
+        }
+      },
+      "eigenes_geraet": {
+        "title": "Eigenes Gerät",
+        "description": "Ein Gerät, das nicht im Katalog steht. Betriebsarten (Backofen, Dampfgarer) je Zeile als „Name; Vorschlag °C; Minimum; Maximum“, z. B. „Umluft; 160; 50; 250“. Zonen, Stufen, Rührelemente und Aufsätze mit Komma getrennt. Alternativ legt ein KI-Assistent Geräte per MCP an (Dienst „Eigenes Gerät speichern“), etwa aus der Gebrauchsanweisung.",
+        "data": {
+          "name": "Name",
+          "art": "Art",
+          "betriebsarten": "Betriebsarten",
+          "ebenen": "Einschubebenen",
+          "zonen": "Zonen",
+          "stufen": "Stufen",
+          "ruehrelemente": "Rührelemente",
+          "aufsaetze": "Aufsätze",
+          "weiteres": "Danach noch ein Gerät anlegen"
+        }
+      },
+      "eigene": {
+        "title": "Eigene Geräte",
+        "description": "Eigene Geräte löschen oder ein neues von Hand anlegen. Per MCP geht das auch mit dem Dienst „Eigenes Gerät speichern“.",
+        "data": {
+          "loeschen": "Löschen",
+          "neu": "Neues Gerät anlegen"
+        }
+      }
+    },
+    "error": {
+      "name_doppelt": "Diesen Namen hat schon ein anderes Gerät.",
+      "verbindung": "Verbindung zur KI fehlgeschlagen: {fehler}",
+      "modell_fehlt": "Bitte ein Modell angeben.",
+      "vorlage": "{fehler}"
+    }
+  },
+  "selector": {
+    "anbieter": {
+      "options": {
+        "mcp": "Steuerung per MCP (KI-Assistent von außen)",
+        "anthropic": "Claude (Anthropic-API)",
+        "openai": "OpenAI oder kompatibel, auch lokale KI",
+        "keine": "Keine KI"
+      }
+    },
+    "art": {
+      "options": {
+        "ofen": "Backofen",
+        "dampf": "Dampfgarer",
+        "kuechenmaschine": "Küchenmaschine",
+        "kochfeld": "Kochfeld",
+        "herd": "Herd ohne Stufen"
+      }
+    }
+  },
+  "services": {
+    "rezept_anlegen": {
+      "name": "Rezept anlegen",
+      "description": "Legt ein Rezept an (Format: SCHNITTSTELLE.md). Bilder vorher per scp nach /config/recipe_kladde/eingang.",
+      "fields": {
+        "rezept": {
+          "name": "Rezept",
+          "description": "Rezept als Objekt (titel, kategorie, zutaten, schritte …)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "fertig oder entwurf."
+        },
+        "herkunft": {
+          "name": "Herkunft",
+          "description": "dialog, claude oder signal."
+        },
+        "bild_dateien": {
+          "name": "Bilder",
+          "description": "Liste aus {datei, art} mit Dateien im Eingang; art: gericht, zeichnung, schritt, original."
+        }
+      }
+    },
+    "rezept_aendern": {
+      "name": "Rezept ändern",
+      "description": "Ersetzt die angegebenen Felder eines Rezepts, fügt Bilder hinzu.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts."
+        },
+        "rezept": {
+          "name": "Felder",
+          "description": "Felder, die ersetzt werden."
+        },
+        "status": {
+          "name": "Status",
+          "description": "fertig oder entwurf."
+        },
+        "bild_dateien": {
+          "name": "Bilder",
+          "description": "Wie bei Rezept anlegen."
+        }
+      }
+    },
+    "rezept_holen": {
+      "name": "Rezept holen",
+      "description": "Gibt ein Rezept vollständig zurück.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts."
+        }
+      }
+    },
+    "rezept_suchen": {
+      "name": "Rezepte suchen",
+      "description": "Volltextsuche über Titel, Zutaten, Schritte und Notizen.",
+      "fields": {
+        "text": {
+          "name": "Suchtext",
+          "description": "Wörter, die vorkommen sollen."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Standard: fertig und entwurf."
+        }
+      }
+    },
+    "foto_ablegen": {
+      "name": "Foto ablegen",
+      "description": "Legt Fotos aus dem Eingang als neues Rezept mit Status Eingang ab.",
+      "fields": {
+        "bild_dateien": {
+          "name": "Dateien",
+          "description": "Dateinamen im Eingang."
+        },
+        "titel": {
+          "name": "Titel",
+          "description": "Optionaler Titel."
+        },
+        "herkunft": {
+          "name": "Herkunft",
+          "description": "dialog, claude oder signal."
+        }
+      }
+    },
+    "gekocht": {
+      "name": "Gekocht",
+      "description": "Vermerkt, dass ein Rezept gekocht wurde.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts."
+        },
+        "bewertung": {
+          "name": "Bewertung",
+          "description": "1 bis 5."
+        }
+      }
+    },
+    "in_papierkorb": {
+      "name": "In den Papierkorb",
+      "description": "Legt ein Rezept in den Papierkorb.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts."
+        }
+      }
+    },
+    "auf_einkaufsliste": {
+      "name": "Auf die Einkaufsliste",
+      "description": "Setzt die Zutaten eines Rezepts (umgerechnet auf die Portionen) auf eine To-do-Liste. Was man im Haus hat (Salz, Wasser, Öl …) und Zutaten ohne Menge bleiben weg.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts."
+        },
+        "portionen": {
+          "name": "Portionen",
+          "description": "Für wie viele Portionen; ohne Angabe die des Rezepts."
+        },
+        "ziel": {
+          "name": "Liste",
+          "description": "To-do-Liste; ohne Angabe die Einkaufsliste aus den Einstellungen."
+        }
+      }
+    },
+    "import_dateien": {
+      "name": "Rezepte importieren",
+      "description": "Legt Rezepte aus JSON-Dateien im Eingang an (je Datei {rezept, status, bild_dateien}); Bilder liegen daneben. Schon vorhandene Quellen (gleiche Adresse) werden übersprungen.",
+      "fields": {
+        "dateien": {
+          "name": "Dateien",
+          "description": "Namen der JSON-Dateien im Eingang."
+        }
+      }
+    },
+    "geraet_umbenennen": {
+      "name": "Gerät umbenennen",
+      "description": "Ersetzt ein Gerät in allen Rezepten durch ein anderes, in den Einstellungen vorhandenes Gerät (z. B. nach dem Umbenennen oder einem neuen Kochfeld).",
+      "fields": {
+        "alt": {
+          "name": "Bisheriger Name",
+          "description": "Name des Geräts in den Rezepten, z. B. Herd."
+        },
+        "neu": {
+          "name": "Neuer Name",
+          "description": "Name eines eingestellten Geräts."
+        },
+        "probe": {
+          "name": "Nur zählen",
+          "description": "Zeigt die betroffenen Rezepte, ohne etwas zu ändern."
+        }
+      }
+    },
+    "geraete_katalog": {
+      "name": "Gerätekatalog",
+      "description": "Gibt alle Gerätevorlagen (eingebaut und eigene) und die eingestellten Geräte zurück."
+    },
+    "geraet_hinzufuegen": {
+      "name": "Gerät aus dem Katalog hinzufügen",
+      "description": "Stellt ein Gerät aus dem Katalog als eigenen Eintrag ein (z. B. per MCP).",
+      "fields": {
+        "vorlage": {
+          "name": "Vorlage",
+          "description": "Schlüssel aus „Gerätekatalog“, z. B. miele_do6860."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name in den Rezepten; ohne Angabe der Name der Vorlage."
+        },
+        "ebenen": {
+          "name": "Einschubebenen",
+          "description": "Nur bei Backofen und Dampfgarer."
+        },
+        "ruehrelemente": {
+          "name": "Rührelemente",
+          "description": "Vorhandene Rührelemente (Liste); ohne Angabe alle."
+        },
+        "aufsaetze": {
+          "name": "Aufsätze",
+          "description": "Vorhandene Aufsätze (Liste); ohne Angabe alle."
+        }
+      }
+    },
+    "geraet_vorlage_speichern": {
+      "name": "Eigenes Gerät speichern",
+      "description": "Legt ein eigenes Gerät an oder ersetzt es bei gleichem Namen, z. B. per MCP aus einer Gebrauchsanweisung.",
+      "fields": {
+        "vorlage": {
+          "name": "Vorlage",
+          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
+        }
+      }
+    },
+    "geraet_entfernen": {
+      "name": "Gerät entfernen",
+      "description": "Entfernt ein eingestelltes Gerät (Katalog oder eigenes). Rezepte behalten den Namen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Geräts."
+        }
+      }
+    },
+    "ki_auslesen": {
+      "name": "Mit KI auslesen",
+      "description": "Liest die Fotos oder PDFs eines Rezepts (meist aus dem Eingang) mit der eingestellten KI aus und macht daraus einen Entwurf.",
+      "fields": {
+        "id": {
+          "name": "Rezept-Nummer",
+          "description": "Nummer des Rezepts im Eingang."
+        }
+      }
+    },
+    "ki_aus_text": {
+      "name": "Rezept aus Text",
+      "description": "Macht aus eingefügtem Rezepttext mit der eingestellten KI einen Entwurf.",
+      "fields": {
+        "text": {
+          "name": "Rezepttext",
+          "description": "Zutaten und Zubereitung, z. B. von einer Webseite kopiert."
+        }
+      }
+    },
+    "sicherung": {
+      "name": "Sicherung",
+      "description": "Schreibt jetzt eine Kopie der Datenbank nach /config/recipe_kladde/sicherung."
+    },
+    "export": {
+      "name": "Export",
+      "description": "Schreibt alle Rezepte als JSON nach /config/recipe_kladde/sicherung."
+    },
+    "bild_pruefen": {
+      "name": "Bild prüfen",
+      "description": "Prüft ein Bild im Eingang und gibt Format, Größe und Metadaten zurück.",
+      "fields": {
+        "datei": {
+          "name": "Datei",
+          "description": "Dateiname im Eingang, ohne Pfad."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,453 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Recipe Kladde",
+        "description": "Your recipe notebook as its own page in Home Assistant. The wizard asks for the name, AI connection, kitchen appliances and shopping list; you can change everything later under “Configure”. Data is stored in /config/recipe_kladde.",
+        "data": {
+          "name": "Name in the sidebar",
+          "ueberschrift": "Page heading"
+        }
+      },
+      "ki": {
+        "title": "AI connection",
+        "description": "Without an AI connection the recipe notebook only works in a limited way: recipes from photos, book pages, PDFs or websites have to be typed in by hand. With AI they become a draft in seconds, using the appliances, modes and levels of your kitchen.\n\n• Control via MCP: an AI assistant outside Home Assistant (e.g. Claude Code with ha-mcp) reads photos and creates recipes through the services of this integration. No API key in Home Assistant.\n• Claude (Anthropic API): Home Assistant asks Claude directly, with your API key.\n• OpenAI or compatible: OpenAI or a local AI in your own network (Ollama, LM Studio, vLLM, LocalAI) through its OpenAI-compatible API.\n• None: everything by hand.",
+        "data": {
+          "anbieter": "Connection"
+        }
+      },
+      "ki_zugang": {
+        "title": "AI access",
+        "description": "Address, API key and model. For a local AI enter the address of its OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 (Ollama) or http://192.168.1.20:1234/v1 (LM Studio); a key is usually not needed there. The model must understand images to read photos. An empty key keeps the current one. The connection is tested when you save.",
+        "data": {
+          "url": "API address",
+          "schluessel": "API key",
+          "modell": "Model",
+          "nur_pq": "Quantum-safe connections only"
+        },
+        "data_description": {
+          "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise.",
+          "modell": "For Claude leave empty = claude-sonnet-5-6."
+        }
+      },
+      "geraete": {
+        "title": "Kitchen appliances",
+        "description": "Choose the appliances in your kitchen. The next step asks for the name and accessories of each. Recipe steps refer to an appliance by its name: if you rename one, update existing recipes (service “Rename appliance”).",
+        "data": {
+          "vorlagen": "Appliances from the catalog",
+          "eigenes": "Also add a custom appliance by hand"
+        }
+      },
+      "geraet": {
+        "title": "{geraet}",
+        "description": "The name used for this appliance in recipes, and which accessories you have.",
+        "data": {
+          "name": "Name",
+          "ebenen": "Oven racks",
+          "ruehrelemente": "Mixing tools",
+          "aufsaetze": "Attachments"
+        }
+      },
+      "eigenes_geraet": {
+        "title": "Custom appliance",
+        "description": "An appliance that is not in the catalog. Modes (oven, steam oven) one per line as “Name; suggested °C; minimum; maximum”, e.g. “Fan; 160; 50; 250”. Zones, levels, mixing tools and attachments separated by commas. Alternatively an AI assistant can add appliances via MCP (service “Save custom appliance”), for example from the user manual.",
+        "data": {
+          "name": "Name",
+          "art": "Type",
+          "betriebsarten": "Modes",
+          "ebenen": "Oven racks",
+          "zonen": "Zones",
+          "stufen": "Levels",
+          "ruehrelemente": "Mixing tools",
+          "aufsaetze": "Attachments",
+          "weiteres": "Add another appliance afterwards"
+        }
+      },
+      "kueche": {
+        "title": "Kitchen",
+        "description": "Both are optional. Without a timer, cooking mode shows no timer buttons; without a shopping list you pick the list in the dialog.",
+        "data": {
+          "einkaufsliste": "Shopping list (to-do list)",
+          "timer": "Timer helper for cooking mode"
+        }
+      }
+    },
+    "error": {
+      "name_doppelt": "Another appliance already has this name.",
+      "verbindung": "Connection to the AI failed: {fehler}",
+      "modell_fehlt": "Please enter a model.",
+      "vorlage": "{fehler}"
+    },
+    "abort": {
+      "single_instance_allowed": "Recipe Kladde is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Recipe Kladde: settings",
+        "menu_options": {
+          "allgemein": "General: name, permissions, handwriting",
+          "ki": "AI connection",
+          "kueche": "Kitchen: shopping list and timer",
+          "geraete": "Kitchen appliances from the catalog",
+          "eigene": "Add or delete custom appliances"
+        }
+      },
+      "allgemein": {
+        "title": "General",
+        "description": "Name in the sidebar and heading of the page (empty = same as the name). Users listed under “Read only” can read recipes, mark them as cooked, use cooking mode and add ingredients to the shopping list (e.g. a wall tablet). Everyone else can create and edit recipes.",
+        "data": {
+          "name": "Name in the sidebar",
+          "ueberschrift": "Page heading",
+          "nur_lesen": "Read only",
+          "handschrift": "Notes in handwriting by"
+        },
+        "data_description": {
+          "handschrift": "Names separated by commas. Notes by these people use the main handwriting, notes by others the second one. Empty = everyone uses the main handwriting."
+        }
+      },
+      "ki": {
+        "title": "AI connection",
+        "description": "Without an AI connection the recipe notebook only works in a limited way: recipes from photos, book pages, PDFs or websites have to be typed in by hand. With AI they become a draft in seconds, using the appliances, modes and levels of your kitchen.\n\n• Control via MCP: an AI assistant outside Home Assistant (e.g. Claude Code with ha-mcp) reads photos and creates recipes through the services of this integration. No API key in Home Assistant.\n• Claude (Anthropic API): Home Assistant asks Claude directly, with your API key.\n• OpenAI or compatible: OpenAI or a local AI in your own network (Ollama, LM Studio, vLLM, LocalAI) through its OpenAI-compatible API.\n• None: everything by hand.",
+        "data": {
+          "anbieter": "Connection"
+        }
+      },
+      "ki_zugang": {
+        "title": "AI access",
+        "description": "Address, API key and model. For a local AI enter the address of its OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 (Ollama) or http://192.168.1.20:1234/v1 (LM Studio); a key is usually not needed there. The model must understand images to read photos. An empty key keeps the current one. The connection is tested when you save.",
+        "data": {
+          "url": "API address",
+          "schluessel": "API key",
+          "modell": "Model",
+          "nur_pq": "Quantum-safe connections only"
+        },
+        "data_description": {
+          "nur_pq": "Only accept servers with X25519MLKEM768. Off: quantum-safe when the server supports it, classic otherwise.",
+          "modell": "For Claude leave empty = claude-sonnet-5-6."
+        }
+      },
+      "kueche": {
+        "title": "Kitchen",
+        "description": "Both are optional. Without a timer, cooking mode shows no timer buttons; without a shopping list you pick the list in the dialog.",
+        "data": {
+          "einkaufsliste": "Shopping list (to-do list)",
+          "timer": "Timer helper for cooking mode"
+        }
+      },
+      "geraete": {
+        "title": "Kitchen appliances",
+        "description": "Choose the appliances in your kitchen. The next step asks for the name and accessories of each. Recipe steps refer to an appliance by its name: if you rename one, update existing recipes (service “Rename appliance”).",
+        "data": {
+          "vorlagen": "Appliances from the catalog",
+          "eigenes": "Also add a custom appliance by hand"
+        }
+      },
+      "geraet": {
+        "title": "{geraet}",
+        "description": "The name used for this appliance in recipes, and which accessories you have.",
+        "data": {
+          "name": "Name",
+          "ebenen": "Oven racks",
+          "ruehrelemente": "Mixing tools",
+          "aufsaetze": "Attachments"
+        }
+      },
+      "eigenes_geraet": {
+        "title": "Custom appliance",
+        "description": "An appliance that is not in the catalog. Modes (oven, steam oven) one per line as “Name; suggested °C; minimum; maximum”, e.g. “Fan; 160; 50; 250”. Zones, levels, mixing tools and attachments separated by commas. Alternatively an AI assistant can add appliances via MCP (service “Save custom appliance”), for example from the user manual.",
+        "data": {
+          "name": "Name",
+          "art": "Type",
+          "betriebsarten": "Modes",
+          "ebenen": "Oven racks",
+          "zonen": "Zones",
+          "stufen": "Levels",
+          "ruehrelemente": "Mixing tools",
+          "aufsaetze": "Attachments",
+          "weiteres": "Add another appliance afterwards"
+        }
+      },
+      "eigene": {
+        "title": "Custom appliances",
+        "description": "Delete custom appliances or add a new one by hand. Via MCP use the service “Save custom appliance”.",
+        "data": {
+          "loeschen": "Delete",
+          "neu": "Add a new appliance"
+        }
+      }
+    },
+    "error": {
+      "name_doppelt": "Another appliance already has this name.",
+      "verbindung": "Connection to the AI failed: {fehler}",
+      "modell_fehlt": "Please enter a model.",
+      "vorlage": "{fehler}"
+    }
+  },
+  "selector": {
+    "anbieter": {
+      "options": {
+        "mcp": "Control via MCP (external AI assistant)",
+        "anthropic": "Claude (Anthropic API)",
+        "openai": "OpenAI or compatible, including local AI",
+        "keine": "No AI"
+      }
+    },
+    "art": {
+      "options": {
+        "ofen": "Oven",
+        "dampf": "Steam oven",
+        "kuechenmaschine": "Stand mixer",
+        "kochfeld": "Hob",
+        "herd": "Stove without levels"
+      }
+    }
+  },
+  "services": {
+    "rezept_anlegen": {
+      "name": "Create recipe",
+      "description": "Creates a recipe (format: SCHNITTSTELLE.md). Put images into /config/recipe_kladde/eingang first.",
+      "fields": {
+        "rezept": {
+          "name": "Recipe",
+          "description": "Recipe as an object (titel, kategorie, zutaten, schritte …)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "fertig (finished) or entwurf (draft)."
+        },
+        "herkunft": {
+          "name": "Origin",
+          "description": "dialog, claude or signal."
+        },
+        "bild_dateien": {
+          "name": "Images",
+          "description": "List of {datei, art} with files in the inbox; art: gericht, zeichnung, schritt, original."
+        }
+      }
+    },
+    "rezept_aendern": {
+      "name": "Change recipe",
+      "description": "Replaces the given fields of a recipe and adds images.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe."
+        },
+        "rezept": {
+          "name": "Fields",
+          "description": "Fields to replace."
+        },
+        "status": {
+          "name": "Status",
+          "description": "fertig (finished) or entwurf (draft)."
+        },
+        "bild_dateien": {
+          "name": "Images",
+          "description": "As for Create recipe."
+        }
+      }
+    },
+    "rezept_holen": {
+      "name": "Get recipe",
+      "description": "Returns a complete recipe.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe."
+        }
+      }
+    },
+    "rezept_suchen": {
+      "name": "Search recipes",
+      "description": "Full-text search in titles, ingredients, steps and notes.",
+      "fields": {
+        "text": {
+          "name": "Search text",
+          "description": "Words to look for."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Default: fertig and entwurf."
+        }
+      }
+    },
+    "foto_ablegen": {
+      "name": "File photo",
+      "description": "Files photos from the inbox as a new recipe with status eingang (inbox).",
+      "fields": {
+        "bild_dateien": {
+          "name": "Files",
+          "description": "File names in the inbox."
+        },
+        "titel": {
+          "name": "Title",
+          "description": "Optional title."
+        },
+        "herkunft": {
+          "name": "Origin",
+          "description": "dialog, claude or signal."
+        }
+      }
+    },
+    "gekocht": {
+      "name": "Cooked",
+      "description": "Records that a recipe was cooked.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe."
+        },
+        "bewertung": {
+          "name": "Rating",
+          "description": "1 to 5."
+        }
+      }
+    },
+    "in_papierkorb": {
+      "name": "Move to trash",
+      "description": "Moves a recipe to the trash.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe."
+        }
+      }
+    },
+    "auf_einkaufsliste": {
+      "name": "Add to shopping list",
+      "description": "Adds a recipe's ingredients (scaled to the servings) to a to-do list. Pantry staples (salt, water, oil …) and ingredients without an amount are left out.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe."
+        },
+        "portionen": {
+          "name": "Servings",
+          "description": "Number of servings; default: those of the recipe."
+        },
+        "ziel": {
+          "name": "List",
+          "description": "To-do list; default: the shopping list from the settings."
+        }
+      }
+    },
+    "import_dateien": {
+      "name": "Import recipes",
+      "description": "Creates recipes from JSON files in the inbox (each {rezept, status, bild_dateien}); images lie next to them. Recipes whose source address already exists are skipped.",
+      "fields": {
+        "dateien": {
+          "name": "Files",
+          "description": "Names of the JSON files in the inbox."
+        }
+      }
+    },
+    "geraet_umbenennen": {
+      "name": "Rename appliance",
+      "description": "Replaces an appliance in all recipes with another appliance from the settings (e.g. after renaming it or getting a new hob).",
+      "fields": {
+        "alt": {
+          "name": "Current name",
+          "description": "Name of the appliance in the recipes, e.g. Herd."
+        },
+        "neu": {
+          "name": "New name",
+          "description": "Name of a configured appliance."
+        },
+        "probe": {
+          "name": "Only count",
+          "description": "Lists the affected recipes without changing anything."
+        }
+      }
+    },
+    "geraete_katalog": {
+      "name": "Appliance catalog",
+      "description": "Returns all appliance templates (built-in and custom) and the configured appliances."
+    },
+    "geraet_hinzufuegen": {
+      "name": "Add appliance from catalog",
+      "description": "Adds an appliance from the catalog as its own entry (e.g. via MCP).",
+      "fields": {
+        "vorlage": {
+          "name": "Template",
+          "description": "Key from “Appliance catalog”, e.g. miele_do6860."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name used in recipes; default: the template's name."
+        },
+        "ebenen": {
+          "name": "Oven racks",
+          "description": "Only for ovens and steam ovens."
+        },
+        "ruehrelemente": {
+          "name": "Mixing tools",
+          "description": "Mixing tools you have (list); default: all."
+        },
+        "aufsaetze": {
+          "name": "Attachments",
+          "description": "Attachments you have (list); default: all."
+        }
+      }
+    },
+    "geraet_vorlage_speichern": {
+      "name": "Save custom appliance",
+      "description": "Creates a custom appliance or replaces the one with the same name, e.g. via MCP from a user manual.",
+      "fields": {
+        "vorlage": {
+          "name": "Template",
+          "description": "name, art (ofen, dampf, kuechenmaschine, kochfeld, herd), betriebsarten [{name, vorschlag_c, min_c, max_c}], ebenen, zonen, stufen, stufen_info, ruehrelemente, aufsaetze, quelle."
+        }
+      }
+    },
+    "geraet_entfernen": {
+      "name": "Remove appliance",
+      "description": "Removes a configured appliance (catalog or custom). Recipes keep the name.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the appliance."
+        }
+      }
+    },
+    "ki_auslesen": {
+      "name": "Read with AI",
+      "description": "Reads the photos or PDFs of a recipe (usually from the inbox) with the configured AI and turns them into a draft.",
+      "fields": {
+        "id": {
+          "name": "Recipe number",
+          "description": "Number of the recipe in the inbox."
+        }
+      }
+    },
+    "ki_aus_text": {
+      "name": "Recipe from text",
+      "description": "Turns pasted recipe text into a draft using the configured AI.",
+      "fields": {
+        "text": {
+          "name": "Recipe text",
+          "description": "Ingredients and method, e.g. copied from a website."
+        }
+      }
+    },
+    "sicherung": {
+      "name": "Backup",
+      "description": "Writes a copy of the database to /config/recipe_kladde/sicherung now."
+    },
+    "export": {
+      "name": "Export",
+      "description": "Writes all recipes as JSON to /config/recipe_kladde/sicherung."
+    },
+    "bild_pruefen": {
+      "name": "Check image",
+      "description": "Checks an image in the inbox and returns format, size and metadata.",
+      "fields": {
+        "datei": {
+          "name": "File",
+          "description": "File name in the inbox, without a path."
+        }
+      }
+    }
+  }
+}

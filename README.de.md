@@ -1,0 +1,138 @@
+[English](README.md) | **Deutsch**
+
+<img src="brand/icon.png" alt="Icon von Recipe Kladde" width="96" align="right">
+
+# Recipe Kladde
+
+Ein Rezeptbuch für Home Assistant, mit eigener Seite in der Seitenleiste. Die Rezepte liegen in deiner
+Home-Assistant-Instanz (SQLite, Bilder als Dateien), nicht in einem Cloud-Dienst.
+
+[![Prüfung](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml/badge.svg)](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml)
+
+## Das Besondere: deine echten Küchengeräte
+
+Recipe Kladde kennt **die Geräte in deiner Küche, Modell für Modell**. Ein Gerätekatalog enthält die echten
+Betriebsarten, Temperaturbereiche, Einschubebenen, Stufen und Aufsätze jedes Modells, entnommen aus der
+Gebrauchsanweisung. Rezeptschritte verweisen auf diese Geräte: Statt „bei 180 °C backen“ steht dort
+*„Dialoggarer, Heißluft Plus, 180 °C, Ebene 2“*. Liegt eine Temperatur außerhalb des Bereichs der gewählten
+Betriebsart, weist die Seite darauf hin. Jede Vorlage nennt ihre Quelle (Gebrauchsanweisung, Datenblatt).
+
+Im Katalog stehen derzeit:
+
+| Art | Vorlagen |
+|---|---|
+| Backöfen | Backofen (allgemein), Miele Dialoggarer DO 6860 |
+| Dampfgarer | Dampfgarer (allgemein), Miele DG 7140 / DG 7240 / DG 6600 |
+| Küchenmaschinen | Küchenmaschine (allgemein), Kenwood Cooking Chef XL (Rührelemente und Aufsätze) |
+| Kochfelder | Herd, Induktionskochfeld (allgemein), BORA Professional 2.0 PKFI11 und PKT11 (Tepan) |
+
+Marken- und Modellnamen dienen nur dazu, die Geräte zu benennen; das Projekt gehört zu keinem Hersteller.
+
+Was fehlt, lässt sich als **eigenes Gerät** anlegen, von Hand in den Einstellungen oder mit der Aktion
+„Eigenes Gerät speichern“ (zum Beispiel durch einen KI-Assistenten, der die Gebrauchsanweisung liest). Weitere
+Marken und Modelle sind geplant; Beiträge mit Verweis auf die Gebrauchsanweisung sind willkommen.
+
+## Funktionen
+
+- **Rezeptseite** in der Seitenleiste: Übersicht und Suche, Rezept mit Portionsrechner und Gerätestempeln,
+  Bearbeiten mit Einfügefeld und Foto-Upload, Eingang für noch abzutippende Fotos, Entwürfe und Papierkorb.
+- **Kochmodus** fürs Tablet: große Schrift, ein Schritt je Bildschirm, Wischen oder Pfeiltasten, der Bildschirm
+  bleibt an, wo der Browser es kann.
+- **Timer** (wahlweise): startet einen `timer`-Helfer von Home Assistant am Rezeptschritt, mit Countdown-Leiste
+  und Ton am Ende.
+- **Einkaufsliste** (wahlweise): Zutaten, umgerechnet auf die Portionen und gerundet wie beim Abmessen, auf eine
+  beliebige To-do-Liste. Vorräte wie Salz, Wasser und Öl bleiben zunächst abgewählt.
+- **Druckkarte**: eine A5-Kladdenseite mit Foto und Gerätestempeln.
+- **Handschrift** (wahlweise): Notizen ausgewählter Personen erscheinen in einer Handschrift-Schrift.
+- **Nur-Lese-Benutzer**: z. B. ein Wandtablet darf lesen, kochen, Timer starten und die Einkaufsliste füllen,
+  aber nichts bearbeiten.
+- **Sicherung**: nächtliche Kopie der Datenbank, dazu die Aktionen `sicherung` und `export`.
+- **Sensoren**: Anzahl der Rezepte, Fotos im Eingang und was gerade gekocht wird (für eine Karte im
+  Küchen-Dashboard).
+
+## KI-Anbindung (wahlweise)
+
+Ohne KI tippt man Rezepte von Hand ab. Mit KI wird aus dem Foto einer Kochbuchseite, einem PDF oder eingefügtem
+Webseitentext in Sekunden ein Entwurf mit deinen Geräten, Betriebsarten und Stufen. Auswahl im
+Einrichtungsassistenten:
+
+| Option | So funktioniert es |
+|---|---|
+| **Steuerung per MCP** | Ein KI-Assistent außerhalb von Home Assistant (z. B. Claude Code mit einem MCP-Server für Home Assistant) liest die Fotos und legt Rezepte über die Aktionen dieser Integration an. In Home Assistant liegt kein API-Schlüssel. |
+| **Claude (Anthropic-API)** | Home Assistant fragt Claude direkt, mit deinem eigenen API-Schlüssel. |
+| **OpenAI oder kompatibel** | OpenAI oder eine **lokale KI** im eigenen Netz (Ollama, LM Studio, vLLM, LocalAI) über deren OpenAI-kompatible Schnittstelle. |
+| **Keine** | Alles von Hand. |
+
+TLS-Verbindungen zur KI bieten zuerst den quantensicheren Schlüsselaustausch X25519MLKEM768 an (ab OpenSSL 3.5)
+und fallen sonst auf klassische Verfahren zurück. Mit der Einstellung *nur PQ* werden Gegenstellen ohne
+X25519MLKEM768 abgewiesen. Unverschlüsseltes HTTP ist nur für Adressen im eigenen Netz erlaubt.
+
+## Installation
+
+### Marketplace (HACS)
+
+Sobald die Integration aufgenommen ist: in Home Assistant **Marketplace** öffnen, nach *Recipe Kladde* suchen,
+installieren und Home Assistant neu starten.
+
+Bis dahin als benutzerdefiniertes Repository: **Marketplace → ⋮ → Benutzerdefinierte Repositories**, Adresse
+`https://github.com/JanSchle/recipe-kladde`, Typ *Integration*.
+
+### Von Hand
+
+`custom_components/recipe_kladde` in den Ordner `custom_components` der Home-Assistant-Konfiguration kopieren
+und Home Assistant neu starten.
+
+Voraussetzung: Home Assistant **2026.11** oder neuer.
+
+## Einrichtungsassistent
+
+**Einstellungen → Geräte & Dienste → Integration hinzufügen → Recipe Kladde.** Der Assistent fragt nacheinander:
+
+1. **Name** in der Seitenleiste und Überschrift der Seite.
+2. **KI-Anbindung** (siehe oben), bei Bedarf mit Adresse, API-Schlüssel und Modell.
+3. **Küchengeräte** aus dem Katalog, jedes mit eigenem Namen; eigene Geräte lassen sich ergänzen.
+4. **Küche**: To-do-Liste zum Einkaufen, Timer-Helfer und Handschrift (alles wahlweise).
+
+Alles lässt sich später unter **Konfigurieren** ändern: Allgemein, KI, Küche, Küchengeräte, Eigene Geräte.
+Die Daten liegen unter `/config/recipe_kladde` (`recipe_kladde.db`, `bilder/`, `eingang/`, `sicherung/`).
+
+## Aktionen
+
+Alle Aktionen geben Antwortdaten zurück, damit Skripte und KI-Assistenten mit dem Ergebnis weiterarbeiten
+können.
+
+| Aktion | Zweck |
+|---|---|
+| `recipe_kladde.rezept_anlegen` | Rezept anlegen (JSON-Format, siehe `SCHNITTSTELLE.md`) |
+| `recipe_kladde.rezept_aendern` | Felder eines Rezepts ändern, Bilder ergänzen |
+| `recipe_kladde.rezept_holen` | ein vollständiges Rezept holen |
+| `recipe_kladde.rezept_suchen` | Volltextsuche |
+| `recipe_kladde.foto_ablegen` | Fotos aus dem Eingang als neues Eingangs-Rezept ablegen |
+| `recipe_kladde.import_dateien` | Rezepte aus JSON-Dateien im Eingang anlegen |
+| `recipe_kladde.gekocht` | eintragen, dass ein Rezept gekocht wurde |
+| `recipe_kladde.in_papierkorb` | Rezept in den Papierkorb legen |
+| `recipe_kladde.auf_einkaufsliste` | Zutaten auf eine To-do-Liste setzen |
+| `recipe_kladde.geraete_katalog` | Gerätevorlagen und eingestellte Geräte auflisten |
+| `recipe_kladde.geraet_vorlage_speichern` | eigene Gerätevorlage speichern |
+| `recipe_kladde.geraet_vorlage_loeschen` | eigene Gerätevorlage löschen |
+| `recipe_kladde.geraet_umbenennen` | ein Gerät in allen Rezepten ersetzen |
+| `recipe_kladde.ki_auslesen` | Fotos oder PDFs eines Rezepts mit der eingestellten KI lesen |
+| `recipe_kladde.ki_aus_text` | eingefügten Text mit der eingestellten KI zum Entwurf machen |
+| `recipe_kladde.sicherung` | Datenbank jetzt sichern |
+| `recipe_kladde.export` | alle Rezepte als JSON exportieren |
+| `recipe_kladde.bild_pruefen` | ein Bild im Eingang prüfen (Format, Größe, Metadaten) |
+
+## Sprachen
+
+Einrichtung, Einstellungen und Aktionen: Deutsch und Englisch. **Die Rezeptseite selbst ist vorerst nur auf
+Deutsch**; eine englische Fassung ist geplant.
+
+## Datenschutz
+
+Rezepte, Bilder und Einstellungen bleiben in deiner Home-Assistant-Instanz. Die Seite lädt nichts aus dem
+Internet. Nur die wahlweise KI-Anbindung schickt die Fotos oder Texte, die du auswählst, an den eingestellten
+KI-Dienst.
+
+## Lizenz
+
+[MIT](LICENSE)

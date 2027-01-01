@@ -1,0 +1,193 @@
+rezept_anlegen:
+  fields:
+    rezept:
+      required: true
+      selector:
+        object:
+    status:
+      default: fertig
+      selector:
+        select:
+          options: [fertig, entwurf]
+    herkunft:
+      default: claude
+      selector:
+        select:
+          options: [dialog, claude, signal]
+    bild_dateien:
+      selector:
+        object:
+rezept_aendern:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1000000
+          mode: box
+    rezept:
+      required: true
+      selector:
+        object:
+    status:
+      selector:
+        select:
+          options: [fertig, entwurf]
+    bild_dateien:
+      selector:
+        object:
+rezept_holen:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1000000
+          mode: box
+rezept_suchen:
+  fields:
+    text:
+      selector:
+        text:
+    status:
+      selector:
+        select:
+          multiple: true
+          options: [eingang, entwurf, fertig, papierkorb]
+foto_ablegen:
+  fields:
+    bild_dateien:
+      required: true
+      selector:
+        object:
+    titel:
+      selector:
+        text:
+    herkunft:
+      default: claude
+      selector:
+        select:
+          options: [dialog, claude, signal]
+gekocht:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1000000
+          mode: box
+    bewertung:
+      selector:
+        number:
+          min: 1
+          max: 5
+in_papierkorb:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1000000
+          mode: box
+auf_einkaufsliste:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1000000
+          mode: box
+    portionen:
+      selector:
+        number:
+          min: 0.5
+          max: 1000
+          step: 0.5
+          mode: box
+    ziel:
+      selector:
+        entity:
+          domain: todo
+import_dateien:
+  fields:
+    dateien:
+      required: true
+      selector:
+        text:
+          multiple: true
+geraet_umbenennen:
+  fields:
+    alt:
+      required: true
+      selector:
+        text:
+    neu:
+      required: true
+      selector:
+        text:
+    probe:
+      selector:
+        boolean:
+geraete_katalog:
+geraet_hinzufuegen:
+  fields:
+    vorlage:
+      required: true
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    ebenen:
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
+    ruehrelemente:
+      selector:
+        object:
+    aufsaetze:
+      selector:
+        object:
+geraet_vorlage_speichern:
+  fields:
+    vorlage:
+      required: true
+      selector:
+        object:
+geraet_entfernen:
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+ki_auslesen:
+  fields:
+    id:
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+ki_aus_text:
+  fields:
+    text:
+      required: true
+      selector:
+        text:
+          multiline: true
+sicherung:
+export:
+bild_pruefen:
+  fields:
+    datei:
+      required: true
+      example: probe.jpg
+      selector:
+        text:

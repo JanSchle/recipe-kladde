@@ -1,0 +1,382 @@
+"""Gerätekatalog: Vorlagen, aus denen man in den Optionen die eigenen Küchengeräte wählt.
+
+Je Gerät speichern die Optionen nur die Vorlage und die eigenen Angaben, z. B.
+{"vorlage": "miele_do6860", "name": "Dialoggarer", "ebenen": 4}. Rezeptschritte verweisen auf den
+Namen des Geräts; Betriebsarten, Temperaturen und Zubehör kommen aus der Vorlage.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+# Betriebsart: (Vorschlag, Minimum, Maximum) in °C; None = ohne Temperatur.
+OFEN_ALLGEMEIN = {
+    "Ober-/Unterhitze": (180, 50, 275),
+    "Umluft": (160, 50, 250),
+    "Oberhitze": (180, 50, 275),
+    "Unterhitze": (180, 50, 275),
+    "Grill": (240, 150, 275),
+    "Umluftgrill": (200, 100, 250),
+    "Pizzastufe": (200, 50, 275),
+    "Auftauen": (None, None, None),
+    "Warmhalten": (70, 50, 100),
+}
+
+# Miele Dialoggarer DO 6860: wörtlich aus der Gebrauchsanweisung (M.-Nr. 11 580 160, S. 52/53,
+# „Haupt- und Untermenüs“), Schreibweise mit ß.
+OFEN_MIELE_DO6860 = {
+    "Heißluft Plus": (160, 30, 250),
+    "Ober-/Unterhitze": (180, 30, 280),
+    "Klimagaren": (160, 130, 250),
+    "Intensivbacken": (170, 50, 250),
+    "Bratautomatik": (160, 100, 230),
+    "Unterhitze": (190, 100, 280),
+    "Oberhitze": (190, 100, 250),
+    "Grill groß": (240, 200, 300),
+    "Grill klein": (240, 200, 300),
+    "Umluftgrill": (200, 100, 260),
+    "M Chef + Heißluft Plus": (180, 30, 250),
+    "M Chef + Ober-/Unterhitze": (200, 30, 280),
+    "M Chef + Klimagaren": (180, 130, 250),
+    "M Chef + Intensivbacken": (190, 50, 250),
+    "M Chef + Bratautomatik": (180, 100, 230),
+    "M Chef + Grill groß": (240, 200, 300),
+    "M Chef + Umluftgrill": (200, 100, 260),
+    "Auftauen": (None, None, None),
+    "Dörren": (80, 50, 100),
+    "Geschirr wärmen": (50, 50, 80),
+    "Hefeteig gehen lassen": (35, 30, 50),
+    "Niedertemperaturgaren": (100, 80, 120),
+}
+
+DAMPF_ALLGEMEIN = {
+    "Dampfgaren": (100, 40, 100),
+    "Erhitzen": (100, 80, 100),
+    "Auftauen": (60, 50, 60),
+    "Einkochen": (90, 80, 100),
+}
+
+# Miele Dampfgarer DG 7140/7240 (Gebrauchsanweisung M.-Nr. 11 084 600, S. 42); gilt laut Nutzerbestätigung
+# auch für den DG 6600, für den Miele keine Anleitung mehr anbietet. Menügaren, Entsaften, Joghurt u. a. sind
+# dort Anwendungen der Betriebsart Dampfgaren, keine eigenen.
+DAMPF_MIELE = {
+    "Dampfgaren": (100, 40, 100),
+    "Erhitzen": (100, 80, 100),
+    "Auftauen": (60, 50, 60),
+    "Eco-Dampfgaren": (100, 40, 100),
+    "Blanchieren": (None, None, None),
+    "Einkochen": (90, 80, 100),
+    "Geschirr entkeimen": (None, None, None),
+    "Hefeteig gehen lassen": (None, None, None),
+}
+
+STUFEN_KOCHFELD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "P"]
+
+# BORA Tepan-Edelstahlgrill PKT11 (Professional 2.0): Bedienungsanleitung PKT11UMDE-001, Tab. 3.1 und 5.9.
+# Stufen 1–9 = 150–230 °C in 10-Grad-Schritten, P = 250 °C; niedrige Stufen 80–140 °C, Reinigung 70 °C.
+TEPAN_PKT11_STUFEN = [{"name": str(i), "temperatur_c": 140 + 10 * i} for i in range(1, 10)] + [
+    {"name": "P", "temperatur_c": 250}
+]
+
+STUFEN_KUECHENMASCHINE = ["min", "1", "2", "3", "4", "5", "6", "7", "8", "max", "Puls"]
+
+VORLAGEN: dict[str, dict[str, Any]] = {
+    "backofen": {
+        "titel": "Backofen (allgemein)", "name": "Backofen", "art": "ofen", "ebenen": 4,
+        "betriebsarten": OFEN_ALLGEMEIN, "quelle": "übliche Betriebsarten eines Backofens",
+    },
+    "miele_do6860": {
+        "titel": "Miele Dialoggarer DO 6860", "name": "Dialoggarer", "art": "ofen", "ebenen": 4,
+        "betriebsarten": OFEN_MIELE_DO6860, "quelle": "Miele DO 6860, Gebrauchsanweisung",
+    },
+    "dampfgarer": {
+        "titel": "Dampfgarer (allgemein)", "name": "Dampfgarer", "art": "dampf", "ebenen": 3,
+        "betriebsarten": DAMPF_ALLGEMEIN, "quelle": "übliche Betriebsarten eines Dampfgarers",
+    },
+    "miele_dg7x40": {
+        "titel": "Miele Dampfgarer DG 7140 / DG 7240 / DG 6600", "name": "Dampfgarer", "art": "dampf", "ebenen": 4,
+        "betriebsarten": DAMPF_MIELE, "quelle": "Miele DG 7140/7240, Gebrauchsanweisung",
+    },
+    "kuechenmaschine": {
+        "titel": "Küchenmaschine (allgemein)", "name": "Küchenmaschine", "art": "kuechenmaschine",
+        "ruehrelemente": ["Flachrührer", "Schneebesen", "Knethaken"],
+        "aufsaetze": [],
+        "stufen": STUFEN_KUECHENMASCHINE,
+    },
+    "kenwood_cooking_chef_xl": {
+        "titel": "Kenwood Cooking Chef XL", "name": "Cooking Chef XL", "art": "kuechenmaschine",
+        "ruehrelemente": ["K-Haken", "Schneebesen", "Flexi-Rührelement", "Knethaken"],
+        "aufsaetze": [
+            {
+                "name": "MultiPro-Zerkleinerer",
+                "einsaetze": [
+                    "Messer", "Scheibe A (verstellbar)", "Scheibe B (extrafein)", "Scheibe C (fein raspeln)",
+                    "Scheibe D (grob raspeln)", "Scheibe E (Julienne)", "Würfeln",
+                ],
+            },
+            {"name": "Würfelschneider", "einsaetze": []},
+            {
+                "name": "Trommelraffel",
+                "einsaetze": [
+                    "Trommel 1 (fein raspeln)", "Trommel 2 (grob raspeln)", "Trommel 3 (dünne Scheiben)",
+                    "Trommel 4 (dicke Scheiben)", "Trommel 5 (reiben)",
+                ],
+            },
+        ],
+        "stufen": STUFEN_KUECHENMASCHINE,
+    },
+    "herd": {"titel": "Herd (ohne Stufen)", "name": "Herd", "art": "herd"},
+    "kochfeld": {
+        "titel": "Induktionskochfeld (allgemein)", "name": "Kochfeld", "art": "kochfeld",
+        "zonen": ["vorn links", "vorn rechts", "hinten links", "hinten rechts"],
+        "stufen": STUFEN_KOCHFELD, "quelle": "übliche Leistungsstufen 1–9 und Powerstufe",
+    },
+    "bora_pkfi11": {
+        "titel": "BORA Professional 2.0 Flächeninduktion PKFI11", "name": "Flächeninduktion", "art": "kochfeld",
+        "zonen": ["vorn", "hinten", "Brücke (beide Zonen)"],
+        "stufen": ["Warmhaltestufe"] + STUFEN_KOCHFELD,
+        "quelle": "BORA-Datenblatt Flächeninduktion (Leistungsregelung 1–9, P; Warmhaltestufe, Brückenfunktion)",
+    },
+    "bora_pkt11": {
+        "titel": "BORA Professional 2.0 Tepan-Edelstahlgrill PKT11", "name": "Tepan", "art": "kochfeld",
+        "zonen": ["vorn", "hinten", "Brücke (beide Zonen)"],
+        "stufen": ["Reinigung"] + STUFEN_KOCHFELD,
+        "stufen_info": [{"name": "Reinigung", "temperatur_c": 70}] + TEPAN_PKT11_STUFEN,
+        "temperatur_min_c": 70, "temperatur_max_c": 250,
+        "quelle": "BORA PKT11, Bedienungsanleitung PKT11UMDE-001",
+    },
+}
+
+# Neue Einrichtung: ein allgemeiner Backofen und der Herd.
+STANDARD = [{"vorlage": "backofen", "name": "Backofen"}, {"vorlage": "herd", "name": "Herd"}]
+
+# Bis Version 0.2 waren die Geräte fest eingebaut; die Migration auf Optionen (Eintrag Version 2)
+# übernimmt genau diesen Stand, damit vorhandene Rezepte gültig bleiben.
+BIS_0_2 = [
+    {"vorlage": "miele_do6860", "name": "Dialoggarer", "ebenen": 4},
+    {"vorlage": "miele_dg7x40", "name": "Dampfgarer", "ebenen": 4},
+    {
+        "vorlage": "kenwood_cooking_chef_xl", "name": "Cooking Chef XL",
+        "ruehrelemente": ["K-Haken", "Schneebesen", "Flexi-Rührelement", "Knethaken"],
+        "aufsaetze": ["MultiPro-Zerkleinerer", "Würfelschneider", "Trommelraffel"],
+    },
+    {"vorlage": "herd", "name": "Herd"},
+]
+
+
+ARTEN = ("ofen", "dampf", "kuechenmaschine", "kochfeld", "herd")
+
+
+class VorlagenFehler(ValueError):
+    """Eine eigene Gerätevorlage ist unvollständig oder fehlerhaft."""
+
+
+def _text(wert: Any, feld: str, laenge: int = 80, pflicht: bool = False) -> str | None:
+    if wert is None or (isinstance(wert, str) and not wert.strip()):
+        if pflicht:
+            raise VorlagenFehler(f"{feld} fehlt.")
+        return None
+    if not isinstance(wert, (str, int, float)):
+        raise VorlagenFehler(f"{feld}: Text erwartet.")
+    return str(wert).strip()[:laenge]
+
+
+def _liste(wert: Any, feld: str) -> list[str]:
+    if wert is None:
+        return []
+    if isinstance(wert, str):
+        wert = [w for w in wert.replace("\n", ",").split(",")]
+    if not isinstance(wert, list):
+        raise VorlagenFehler(f"{feld}: Liste erwartet.")
+    ergebnis = [t for t in (_text(w, feld) for w in wert[:50]) if t]
+    return list(dict.fromkeys(ergebnis))
+
+
+def _zahl(wert: Any, feld: str) -> int | None:
+    if wert is None or wert == "":
+        return None
+    try:
+        zahl = float(str(wert).replace(",", "."))
+    except ValueError as err:
+        raise VorlagenFehler(f"{feld}: Zahl erwartet.") from err
+    if not -50 <= zahl <= 500:
+        raise VorlagenFehler(f"{feld}: {zahl} liegt außerhalb von -50 bis 500.")
+    return int(round(zahl))
+
+
+def betriebsarten_aus_text(text: str) -> list[dict]:
+    """Eine Betriebsart je Zeile: „Name; Vorschlag °C; Minimum; Maximum“ (Zahlen wahlweise)."""
+    ergebnis = []
+    for zeile in (text or "").splitlines():
+        teile = [t.strip() for t in zeile.split(";")]
+        if not teile or not teile[0]:
+            continue
+        teile += [""] * (4 - len(teile))
+        ergebnis.append({"name": teile[0], "vorschlag_c": teile[1], "min_c": teile[2], "max_c": teile[3]})
+    return ergebnis
+
+
+def vorlage_pruefen(roh: Any) -> dict:
+    """Prüft eine eigene Gerätevorlage (von Hand oder per MCP) und gibt sie gespeichert werdbar zurück."""
+    if not isinstance(roh, dict):
+        raise VorlagenFehler("Gerätevorlage: Objekt erwartet.")
+    name = _text(roh.get("name"), "Name", 60, pflicht=True)
+    art = _text(roh.get("art"), "Art", 20, pflicht=True)
+    if art not in ARTEN:
+        raise VorlagenFehler(f"Art muss eine von {', '.join(ARTEN)} sein.")
+    v: dict[str, Any] = {"titel": _text(roh.get("titel"), "Titel", 80) or name, "name": name, "art": art,
+                         "quelle": _text(roh.get("quelle"), "Quelle", 160) or "eigene Angaben", "eigen": True}
+    if art in ("ofen", "dampf"):
+        arten = roh.get("betriebsarten") or []
+        if isinstance(arten, str):
+            arten = betriebsarten_aus_text(arten)
+        if not isinstance(arten, list) or not arten:
+            raise VorlagenFehler("Bei Backofen und Dampfgarer braucht es mindestens eine Betriebsart.")
+        liste = []
+        for i, b in enumerate(arten[:40], 1):
+            if isinstance(b, str):
+                b = {"name": b}
+            if not isinstance(b, dict):
+                raise VorlagenFehler(f"Betriebsart {i}: Objekt erwartet.")
+            liste.append({
+                "name": _text(b.get("name"), f"Betriebsart {i}", 60, pflicht=True),
+                "vorschlag_c": _zahl(b.get("vorschlag_c"), f"Betriebsart {i} Vorschlag"),
+                "min_c": _zahl(b.get("min_c"), f"Betriebsart {i} Minimum"),
+                "max_c": _zahl(b.get("max_c"), f"Betriebsart {i} Maximum"),
+            })
+        v["betriebsarten"] = liste
+        v["ebenen"] = max(1, min(8, _zahl(roh.get("ebenen"), "Ebenen") or (4 if art == "ofen" else 3)))
+    elif art == "kuechenmaschine":
+        v["ruehrelemente"] = _liste(roh.get("ruehrelemente"), "Rührelemente")
+        aufsaetze = roh.get("aufsaetze") or []
+        if isinstance(aufsaetze, str):
+            aufsaetze = _liste(aufsaetze, "Aufsätze")
+        v["aufsaetze"] = [
+            {"name": a, "einsaetze": []} if isinstance(a, str)
+            else {"name": _text(a.get("name"), "Aufsatz", 60, pflicht=True), "einsaetze": _liste(a.get("einsaetze"), "Einsätze")}
+            for a in aufsaetze[:20]
+        ]
+        if not v["ruehrelemente"] and not v["aufsaetze"]:
+            raise VorlagenFehler("Eine Küchenmaschine braucht mindestens ein Rührelement oder einen Aufsatz.")
+        v["stufen"] = _liste(roh.get("stufen"), "Stufen") or list(STUFEN_KUECHENMASCHINE)
+    elif art == "kochfeld":
+        v["zonen"] = _liste(roh.get("zonen"), "Zonen")
+        v["stufen"] = _liste(roh.get("stufen"), "Stufen") or list(STUFEN_KOCHFELD)
+        info = roh.get("stufen_info") or []
+        if isinstance(info, list) and info:
+            v["stufen_info"] = [
+                {"name": _text(x.get("name"), "Stufe", 20, pflicht=True), "temperatur_c": _zahl(x.get("temperatur_c"), "Temperatur")}
+                for x in info[:30] if isinstance(x, dict)
+            ]
+    return v
+
+
+def schluessel_fuer(name: str) -> str:
+    """Schlüssel einer eigenen Vorlage aus dem Namen, z. B. „Mein Ofen“ → eigen_mein_ofen."""
+    erlaubt = "".join(c if c.isalnum() else "_" for c in name.casefold().replace("ä", "ae").replace("ö", "oe")
+                      .replace("ü", "ue").replace("ß", "ss"))
+    return "eigen_" + "_".join(t for t in erlaubt.split("_") if t)[:40]
+
+
+def _vorlage_laden(v: dict) -> dict:
+    """Eigene Vorlage (Betriebsarten als Liste) in die Form der eingebauten bringen."""
+    v = dict(v)
+    if isinstance(v.get("betriebsarten"), list):
+        v["betriebsarten"] = {b["name"]: (b.get("vorschlag_c"), b.get("min_c"), b.get("max_c")) for b in v["betriebsarten"]}
+    return v
+
+
+def alle_vorlagen(eigene: dict | None = None) -> dict[str, dict]:
+    """Eingebaute und eigene Vorlagen; eigene stehen mit Schlüssel „eigen_…“ dahinter."""
+    alle = dict(VORLAGEN)
+    for schluessel, v in (eigene or {}).items():
+        if isinstance(v, dict) and str(schluessel).startswith("eigen_"):
+            alle[schluessel] = _vorlage_laden(v)
+    return alle
+
+
+def _betriebsarten(tabelle: dict) -> list[dict]:
+    return [{"name": n, "vorschlag_c": v, "min_c": lo, "max_c": hi} for n, (v, lo, hi) in tabelle.items()]
+
+
+def geraet_bauen(eintrag: dict, vorlagen: dict | None = None) -> dict | None:
+    """Ein Gerät aus den Optionen in der Form, wie Seite und Prüfung es brauchen; None bei unbekannter Vorlage."""
+    vorlage = (vorlagen or VORLAGEN).get(eintrag.get("vorlage", ""))
+    if vorlage is None:
+        return None
+    name = str(eintrag.get("name") or vorlage["name"]).strip()[:60] or vorlage["name"]
+    g: dict[str, Any] = {"name": name, "art": vorlage["art"], "vorlage": eintrag["vorlage"]}
+    if vorlage["art"] in ("ofen", "dampf"):
+        g["betriebsarten"] = list(vorlage["betriebsarten"])
+        g["betriebsarten_info"] = _betriebsarten(vorlage["betriebsarten"])
+        g["ebenen"] = int(eintrag.get("ebenen") or vorlage.get("ebenen") or 4)
+        g["quelle"] = vorlage.get("quelle", "")
+    elif vorlage["art"] == "kuechenmaschine":
+        gewaehlt = eintrag.get("ruehrelemente")
+        g["ruehrelemente"] = [r for r in vorlage["ruehrelemente"] if gewaehlt is None or r in gewaehlt]
+        gewaehlt = eintrag.get("aufsaetze")
+        g["aufsaetze"] = [a for a in vorlage["aufsaetze"] if gewaehlt is None or a["name"] in gewaehlt]
+        g["stufen"] = list(vorlage["stufen"])
+    elif vorlage["art"] == "kochfeld":
+        g["zonen"] = list(vorlage.get("zonen") or [])
+        g["stufen"] = list(vorlage.get("stufen") or [])
+        for schluessel in ("stufen_info", "temperatur_min_c", "temperatur_max_c"):
+            if schluessel in vorlage:
+                g[schluessel] = vorlage[schluessel]
+        g["quelle"] = vorlage.get("quelle", "")
+    return g
+
+
+def geraete_bauen(eintraege: list[dict] | None, eigene: dict | None = None) -> list[dict]:
+    """Alle Geräte aus den Optionen; ohne Eintrag die Standardausstattung. eigene: eigene Vorlagen."""
+    if eintraege is None:
+        eintraege = STANDARD
+    vorlagen = alle_vorlagen(eigene)
+    ergebnis: list[dict] = []
+    namen: set[str] = set()
+    for e in eintraege:
+        g = geraet_bauen(e, vorlagen) if isinstance(e, dict) else None
+        if g is not None and g["name"] not in namen:
+            namen.add(g["name"])
+            ergebnis.append(g)
+    return ergebnis
+
+
+SUBENTRY_TYP = "geraet"
+EIGEN = "eigen"  # Vorlage eines eigenen Geräts: die Vorlage selbst steht im Unter-Eintrag unter „geraet“
+
+
+def eintrag_aus_subentry(daten: dict) -> dict:
+    """Daten eines Unter-Eintrags „geraet“ in die Form der bisherigen Optionen (vorlage, name, Zubehör)."""
+    return {k: v for k, v in daten.items() if k != "geraet"}
+
+
+def geraete_aus_eintraegen(eintraege: list[tuple[str, dict]]) -> list[dict]:
+    """Geräte aus Unter-Einträgen (id, daten); eigene Geräte bringen ihre Vorlage mit."""
+    vorlagen = dict(VORLAGEN)
+    liste: list[dict] = []
+    ids: list[str] = []
+    for eintrag_id, daten in eintraege:
+        d = dict(daten)
+        if d.get("vorlage") == EIGEN and isinstance(d.get("geraet"), dict):
+            schluessel = f"eigen_{eintrag_id}"
+            vorlagen[schluessel] = _vorlage_laden(d["geraet"])
+            d["vorlage"] = schluessel
+        liste.append(eintrag_aus_subentry(d))
+        ids.append(eintrag_id)
+    ergebnis: list[dict] = []
+    namen: set[str] = set()
+    for eintrag_id, e in zip(ids, liste):
+        g = geraet_bauen(e, vorlagen)
+        if g is not None and g["name"] not in namen:
+            namen.add(g["name"])
+            g["id"] = eintrag_id
+            ergebnis.append(g)
+    return ergebnis
+
+
+def finden(geraete: list[dict], name: str | None) -> dict | None:
+    for g in geraete:
+        if g["name"] == name:
+            return g
+    return None

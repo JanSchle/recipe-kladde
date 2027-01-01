@@ -1,0 +1,138 @@
+**English** | [Deutsch](README.de.md)
+
+<img src="brand/icon.png" alt="Recipe Kladde icon" width="96" align="right">
+
+# Recipe Kladde
+
+A recipe notebook for Home Assistant, with its own page in the sidebar. Recipes live in your Home Assistant
+instance (SQLite, images on disk), not in a cloud service. *Kladde* is German for a well-used notebook.
+
+[![Validate](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml/badge.svg)](https://github.com/JanSchle/recipe-kladde/actions/workflows/validate.yml)
+
+## What makes it different: your real kitchen appliances
+
+Recipe Kladde knows **the appliances in your kitchen, model by model**. An appliance catalog holds the real
+operating modes, temperature ranges, shelf levels, heat levels and attachments of each model, taken from its
+user manual. Recipe steps refer to these appliances, so a step says *"Dialoggarer, Heißluft Plus, 180 °C,
+shelf 2"* (Miele DO 6860, fan plus) instead of a generic *"bake at 180 °C"*. When you enter a temperature outside
+the range of the selected mode, the page warns you. Each template names its source (user manual, data sheet).
+
+The catalog currently contains:
+
+| Kind | Templates |
+|---|---|
+| Ovens | Generic oven, Miele Dialog oven DO 6860 |
+| Steam ovens | Generic steam oven, Miele DG 7140 / DG 7240 / DG 6600 |
+| Kitchen machines | Generic kitchen machine, Kenwood Cooking Chef XL (tools and attachments) |
+| Hobs | Generic hob, generic induction hob, BORA Professional 2.0 PKFI11 and PKT11 (Tepan) |
+
+Mode and attachment names in the catalog are German for now, as printed in the German user manuals. Brand and
+model names are used only to identify the appliances; this project is not affiliated with any manufacturer.
+
+Anything missing can be added as a **custom appliance**, by hand in the settings or through the
+`save custom appliance` action (for example by an AI assistant reading the user manual). More brands and models
+are planned; contributions with a reference to the user manual are welcome.
+
+## Features
+
+- **Recipe page** in the sidebar: overview and search, recipe view with serving calculator and appliance stamps,
+  editor with paste field and photo upload, inbox for photos still to be typed up, drafts and trash.
+- **Cooking mode** for tablets: large type, one step per screen, swipe or arrow keys, screen stays on where the
+  browser allows it.
+- **Timer** (optional): start a Home Assistant `timer` helper from a recipe step, with a countdown bar and a
+  sound at the end.
+- **Shopping list** (optional): add the ingredients, scaled to the servings and rounded the way you measure, to
+  any to-do list. Pantry staples (salt, water, oil …) are left out by default.
+- **Print card**: an A5 notebook page with photo and appliance stamps.
+- **Handwriting font** (optional): notes by chosen people can be shown in a handwriting font.
+- **Read-only users**: e.g. a wall tablet may read, cook, start timers and fill the shopping list, but not edit.
+- **Backups**: nightly copy of the database, plus `backup` and `export` actions.
+- **Sensors**: number of recipes, photos in the inbox, and what is being cooked right now (for a kitchen
+  dashboard card).
+
+## AI connection (optional)
+
+Without AI you type recipes in by hand. With AI a photo of a cookbook page, a PDF or pasted web text becomes a
+draft with your appliances, operating modes and levels in seconds. Choose one in the setup wizard:
+
+| Option | How it works |
+|---|---|
+| **Control via MCP** | An AI assistant outside Home Assistant (e.g. Claude Code with an MCP server for Home Assistant) reads the photos and creates recipes through the actions of this integration. No API key is stored in Home Assistant. |
+| **Claude (Anthropic API)** | Home Assistant asks Claude directly, with your own API key. |
+| **OpenAI or compatible** | OpenAI, or a **local AI** in your own network (Ollama, LM Studio, vLLM, LocalAI) through its OpenAI-compatible API. |
+| **None** | Everything by hand. |
+
+TLS connections to the AI offer the post-quantum key exchange X25519MLKEM768 first (OpenSSL 3.5 or newer)
+and fall back to classic key exchange otherwise. The setting *PQ only* rejects servers without it. Plain HTTP is
+only accepted for addresses in your own network.
+
+## Installation
+
+### Marketplace (HACS)
+
+Once the integration is listed: open **Marketplace** in Home Assistant, search for *Recipe Kladde*, install it
+and restart Home Assistant.
+
+Until then, add it as a custom repository: **Marketplace → ⋮ → Custom repositories**, URL
+`https://github.com/JanSchle/recipe-kladde`, type *Integration*.
+
+### Manual
+
+Copy `custom_components/recipe_kladde` into the `custom_components` folder of your Home Assistant configuration
+and restart Home Assistant.
+
+Requires Home Assistant **2026.11** or newer.
+
+## Setup wizard
+
+**Settings → Devices & services → Add integration → Recipe Kladde.** The wizard asks, one step at a time, for:
+
+1. **Name** in the sidebar and heading of the page.
+2. **AI connection** (see above), and if needed address, API key and model.
+3. **Kitchen appliances** from the catalog, each with its own name; custom appliances can be added.
+4. **Kitchen**: to-do list for shopping, timer helper and handwriting (all optional).
+
+Everything can be changed later under **Configure**: General, AI, Kitchen, Kitchen appliances, Custom
+appliances. Data is stored in `/config/recipe_kladde` (`recipe_kladde.db`, `bilder/`, `eingang/`,
+`sicherung/`).
+
+## Actions
+
+All actions return response data, so scripts and AI assistants can use the result.
+
+| Action | Purpose |
+|---|---|
+| `recipe_kladde.rezept_anlegen` | Create a recipe (JSON format, see `SCHNITTSTELLE.md`) |
+| `recipe_kladde.rezept_aendern` | Change fields of a recipe, add images |
+| `recipe_kladde.rezept_holen` | Get a complete recipe |
+| `recipe_kladde.rezept_suchen` | Full-text search |
+| `recipe_kladde.foto_ablegen` | File photos from the inbox as a new inbox recipe |
+| `recipe_kladde.import_dateien` | Import recipes from JSON files in the inbox |
+| `recipe_kladde.gekocht` | Record that a recipe was cooked |
+| `recipe_kladde.in_papierkorb` | Move a recipe to the trash |
+| `recipe_kladde.auf_einkaufsliste` | Add ingredients to a to-do list |
+| `recipe_kladde.geraete_katalog` | List appliance templates and configured appliances |
+| `recipe_kladde.geraet_vorlage_speichern` | Save a custom appliance template |
+| `recipe_kladde.geraet_vorlage_loeschen` | Delete a custom appliance template |
+| `recipe_kladde.geraet_umbenennen` | Replace an appliance in all recipes |
+| `recipe_kladde.ki_auslesen` | Read a recipe's photos or PDFs with the configured AI |
+| `recipe_kladde.ki_aus_text` | Turn pasted text into a draft with the configured AI |
+| `recipe_kladde.sicherung` | Back up the database now |
+| `recipe_kladde.export` | Export all recipes as JSON |
+| `recipe_kladde.bild_pruefen` | Check an image in the inbox (format, size, metadata) |
+
+Names and descriptions of all actions are translated (English, German). The technical identifiers are German.
+
+## Languages
+
+Setup, settings and actions: English and German. **The recipe page itself is German for now**; an English
+version is planned.
+
+## Privacy
+
+Recipes, images and settings stay in your Home Assistant instance. The page loads nothing from the internet.
+Only the optional AI connection sends the recipe photos or text you choose to the AI service you configured.
+
+## License
+
+[MIT](LICENSE)
