@@ -12,7 +12,7 @@ from homeassistant.components.http.const import KEY_HASS_REFRESH_TOKEN_ID, KEY_H
 from homeassistant.core import HomeAssistant
 
 from . import bilder
-from .const import DOMAIN
+from .const import DOMAIN, SCHRIFT_DATEI, SCHRIFT_URL
 
 _SVG_KOPF = {
     # Eine SVG-Datei direkt geöffnet darf nichts ausführen.
@@ -80,6 +80,36 @@ class UploadVorschauView(HomeAssistantView):
             return web.Response(status=HTTPStatus.NOT_FOUND)
         antwort = web.FileResponse(pfad, headers={"Cache-Control": "private, max-age=3600"})
         antwort.content_type = "image/jpeg"
+        return antwort
+
+
+def schrift_pfad(basis: Path) -> Path | None:
+    """Die Handschrift: eigene im Datenordner, sonst die mitgelieferte. Dateisystem: im Executor aufrufen."""
+    for pfad in (basis / "schrift" / SCHRIFT_DATEI, Path(__file__).parent / "schrift" / SCHRIFT_DATEI):
+        if pfad.is_file():
+            return pfad
+    return None
+
+
+class SchriftView(HomeAssistantView):
+    """GET /api/recipe_kladde/schrift – die Handschrift „Kladde Hand“, angemeldet (Seite: fetchWithAuth → FontFace)."""
+
+    url = SCHRIFT_URL
+    name = "api:recipe_kladde:schrift"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        hass: HomeAssistant = request.app["hass"]
+        kb = _recipe_kladde(hass)
+        if kb is None or request.get(KEY_HASS_USER) is None:
+            return web.Response(status=HTTPStatus.NOT_FOUND)
+        pfad = await hass.async_add_executor_job(schrift_pfad, kb.basis)
+        if pfad is None:
+            return web.Response(status=HTTPStatus.NOT_FOUND)
+        antwort = web.FileResponse(pfad, headers={
+            "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",
+        })
+        antwort.content_type = "font/woff2"
         return antwort
 
 

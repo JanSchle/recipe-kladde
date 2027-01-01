@@ -5,6 +5,7 @@
 
 const BASIS = "/recipe_kladde";
 const UPLOAD_URL = "/api/recipe_kladde/upload";
+const SCHRIFT_URL = "/api/recipe_kladde/schrift";
 const MAX_BYTES = 15 * 1024 * 1024;
 
 // Rückfall, falls recipe_kladde/status keine Einstellungen liefert (Standardausstattung aus geraete.py).
@@ -810,7 +811,33 @@ function uhrText(sek) {
   return h ? `${h}:${zz(m)}:${zz(s)}` : `${zz(m)}:${zz(s)}`;
 }
 
+// Haupt-Handschrift „Kladde Hand“ (mitgeliefert, siehe schrift/OFL.txt; eine eigene im Datenordner hat Vorrang):
+// angemeldet laden und über die FontFace-API einbinden. Einmal je Dokument.
+let handschriftVersprechen = null;
+let handschriftDatenUrl = ""; // dieselbe Schrift als data:-Adresse, nur für die Druckkarte
+function handschriftLaden(hass) {
+  if (handschriftVersprechen) return handschriftVersprechen;
+  handschriftVersprechen = (async () => {
+    const antwort = await hass.fetchWithAuth(SCHRIFT_URL);
+    if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+    const bytes = new Uint8Array(await antwort.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const schrift = new FontFace("Kladde Hand", bytes.slice().buffer, { display: "swap" });
+    await schrift.load();
+    document.fonts.add(schrift);
+    handschriftDatenUrl = `data:font/woff2;base64,${btoa(bin)}`;
+    return true;
+  })().catch((err) => {
+    handschriftVersprechen = null;
+    console.warn("Kochbuch: eigene Handschrift nicht geladen", err);
+    return false;
+  });
+  return handschriftVersprechen;
+}
+
 // @font-face-Regeln der Seite (nur die Schriften des Kochbuchs) für das Druckdokument, URLs absolut.
+// Die eigene Handschrift kommt als data:-Adresse dazu; ein PDF daraus bettet nur die benutzten Zeichen ein.
 function schriftRegeln() {
   const familien = /Kladde Hand|Playwrite DE LA|Nunito Sans|Cormorant Garamond/i;
   const regeln = [];
@@ -826,6 +853,7 @@ function schriftRegeln() {
       if (!text.includes("<")) regeln.push(text);
     }
   }
+  if (handschriftDatenUrl) regeln.push(`@font-face { font-family: "Kladde Hand"; src: url("${handschriftDatenUrl}") format("woff2"); }`);
   return regeln.join("\n");
 }
 
@@ -1472,6 +1500,7 @@ class KochbuchPanel extends HTMLElement {
     this._statusVersprechen = this._ws({ type: "recipe_kladde/status" }).then((s) => {
       this._status = s;
       this._ueberschriftSetzen();
+      if (s.schrift && this._hass) handschriftLaden(this._hass);
       return s;
     }, (err) => {
       this._statusVersprechen = null;

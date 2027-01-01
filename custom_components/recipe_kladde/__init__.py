@@ -39,7 +39,7 @@ from .const import (
     VERSION,
 )
 from .db import Datenbank
-from .http import BildView, UploadView, UploadVorschauView
+from .http import BildView, SchriftView, UploadView, UploadVorschauView
 from .kern import Kochbuch
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,6 +119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), cache_headers=False)]
         )
         hass.http.register_view(BildView())
+        hass.http.register_view(SchriftView())
         hass.http.register_view(UploadView())
         hass.http.register_view(UploadVorschauView())
         websocket.registrieren(hass)

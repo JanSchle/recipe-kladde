@@ -73,9 +73,9 @@ as large chips.
 - **Shopping list** (optional): add the ingredients, scaled to the servings and rounded the way you measure, to
   any to-do list. Pantry staples (salt, water, oil …) are left out by default.
 - **Print card**: an A5 notebook page with photo and appliance stamps.
-- **Handwriting font** (optional): notes by chosen people can be shown in a handwriting font.
+- **Handwriting font „Kladde Hand“**: titles and notes by chosen people appear in a real handwriting (see below).
 - **Read-only users**: e.g. a wall tablet may read, cook, start timers and fill the shopping list, but not edit.
-- **Backups**: nightly copy of the database, plus `backup` and `export` actions.
+- **Backups**: nightly copy of the database, plus the `recipe_kladde.sicherung` (back up now) and `recipe_kladde.export` actions.
 - **Sensors**: number of recipes, photos in the inbox, and what is being cooked right now (for a kitchen
   dashboard card).
 
@@ -188,6 +188,25 @@ backups stays, so your recipes survive a reinstall. To remove everything, delete
 uninstalling. To-do lists and timer helpers you chose in the settings belong to Home Assistant and are not
 touched.
 
+## The handwriting: Kladde Hand
+
+The handwriting font that comes with Recipe Kladde is a real person's handwriting: it is the handwriting of
+Anna, the developer's wife, who agreed to share it. It was made at home, without any online service:
+
+1. Anna filled in four printed sheets with 179 boxes by hand: every lowercase letter three times, capitals
+   twice, digits, fractions and punctuation.
+2. A script straightened the scans using four registration marks and cut out every box.
+3. potrace traced the outlines, and fontTools built the font from them.
+4. The OpenType feature `calt` cycles through the three versions of a letter, so two "e" in a row never look
+   the same.
+5. Anna rewrote a few letters and checked a sample page before the font was released.
+
+The font is licensed under the [SIL Open Font License 1.1](custom_components/recipe_kladde/schrift/OFL.txt).
+It covers Latin letters including ä ö ü ß; missing characters fall back to Playwrite DE LA or a system
+handwriting font. To use your own handwriting instead, put a `kladde-hand.woff2` into
+`/config/recipe_kladde/schrift/`; it takes precedence over the bundled one. The page loads the font only for
+signed-in users.
+
 ## Privacy
 
 Recipes, images and settings stay in your Home Assistant instance. The page loads nothing from the internet.
@@ -195,4 +214,4 @@ Only the optional AI connection sends the recipe photos or text you choose to th
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The handwriting font Kladde Hand: [SIL Open Font License 1.1](custom_components/recipe_kladde/schrift/OFL.txt).

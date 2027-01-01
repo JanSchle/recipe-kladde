@@ -73,10 +73,10 @@ Geräteeinstellungen als große Felder.
 - **Einkaufsliste** (wahlweise): Zutaten, umgerechnet auf die Portionen und gerundet wie beim Abmessen, auf eine
   beliebige To-do-Liste. Vorräte wie Salz, Wasser und Öl bleiben zunächst abgewählt.
 - **Druckkarte**: eine A5-Kladdenseite mit Foto und Gerätestempeln.
-- **Handschrift** (wahlweise): Notizen ausgewählter Personen erscheinen in einer Handschrift-Schrift.
+- **Handschrift „Kladde Hand“**: Titel und Notizen ausgewählter Personen erscheinen in einer echten Handschrift (siehe unten).
 - **Nur-Lese-Benutzer**: z. B. ein Wandtablet darf lesen, kochen, Timer starten und die Einkaufsliste füllen,
   aber nichts bearbeiten.
-- **Sicherung**: nächtliche Kopie der Datenbank, dazu die Aktionen `sicherung` und `export`.
+- **Sicherung**: nächtliche Kopie der Datenbank, dazu die Aktionen `recipe_kladde.sicherung` (jetzt sichern) und `recipe_kladde.export`.
 - **Sensoren**: Anzahl der Rezepte, Fotos im Eingang und was gerade gekocht wird (für eine Karte im
   Küchen-Dashboard).
 
@@ -188,6 +188,25 @@ Eingang und Sicherungen bleibt stehen, damit die Rezepte eine Neuinstallation ü
 will, löscht diesen Ordner nach dem Deinstallieren von Hand. To-do-Listen und Timer-Helfer, die in den
 Einstellungen gewählt waren, gehören zu Home Assistant und bleiben unberührt.
 
+## Die Handschrift: Kladde Hand
+
+Die Handschrift, die Recipe Kladde mitbringt, ist eine echte: Es ist die Handschrift von Anna, der Frau des
+Entwicklers, die sie dafür freigegeben hat. Entstanden ist sie zu Hause, ohne Onlinedienst:
+
+1. Anna hat vier ausgedruckte Bögen mit 179 Kästchen von Hand ausgefüllt: jeden Kleinbuchstaben dreimal,
+   Großbuchstaben zweimal, dazu Ziffern, Brüche und Satzzeichen.
+2. Ein Skript hat die Scans anhand von vier Passmarken gerade gerückt und jedes Kästchen ausgeschnitten.
+3. potrace hat die Umrisse nachgezeichnet, fontTools hat daraus die Schrift gebaut.
+4. Die OpenType-Funktion `calt` wechselt zwischen den drei Fassungen eines Buchstabens, so sehen zwei „e“
+   hintereinander nie gleich aus.
+5. Einzelne Buchstaben hat Anna nachgeschrieben und vor der Freigabe eine Probeseite geprüft.
+
+Die Schrift steht unter der [SIL Open Font License 1.1](custom_components/recipe_kladde/schrift/OFL.txt). Sie
+enthält lateinische Buchstaben samt ä ö ü ß; fehlende Zeichen übernimmt Playwrite DE LA oder eine
+Handschrift des Systems. Wer die eigene Handschrift nutzen möchte, legt eine `kladde-hand.woff2` nach
+`/config/recipe_kladde/schrift/`; sie hat Vorrang vor der mitgelieferten. Die Seite lädt die Schrift nur für
+angemeldete Benutzer.
+
 ## Datenschutz
 
 Rezepte, Bilder und Einstellungen bleiben in deiner Home-Assistant-Instanz. Die Seite lädt nichts aus dem
@@ -196,4 +215,4 @@ KI-Dienst.
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE). Die Handschrift Kladde Hand: [SIL Open Font License 1.1](custom_components/recipe_kladde/schrift/OFL.txt).

@@ -73,6 +73,12 @@ Antwort `{"upload_id": "u-…", "breite": …, "hoehe": …, "typ": "image/jpeg"
 Der Server entfernt Metadaten (EXIF/GPS), dreht nach EXIF und verkleinert. Uploads ohne Rezept
 werden nach 24 Stunden gelöscht.
 
+Handschrift „Kladde Hand“ (alle angemeldeten Benutzer):
+`GET /api/recipe_kladde/schrift` mit `hass.fetchWithAuth(url)` → WOFF2. Die Seite bindet sie über
+`new FontFace("Kladde Hand", …)` ein. Mitgeliefert ist `schrift/kladde-hand.woff2` der Integration (eine echte
+Handschrift, SIL OFL 1.1, `schrift/OFL.txt`). Eine Datei gleichen Namens im Datenordner
+(`schrift/`) hat Vorrang. Keine signierte Adresse.
+
 ## Websocket-Befehle (für die Seite)
 
 Aufruf: `hass.callWS({type: "recipe_kladde/…", …})`. Die Rezeptnummer heißt in allen Befehlen `rezept_id`
@@ -81,7 +87,7 @@ Aufruf: `hass.callWS({type: "recipe_kladde/…", …})`. Die Rezeptnummer heißt
 
 | type | Eingaben | Antwort |
 |---|---|---|
-| `recipe_kladde/status` | – | `{version, name, ueberschrift, benutzer, admin, darf_bearbeiten, darf_loeschen, ordner, frei_gb, eingang, einkaufsliste, timer, handschrift, ki: {anbieter, im_haus, modell}, einstellungen}` |
+| `recipe_kladde/status` | – | `{version, name, ueberschrift, benutzer, admin, darf_bearbeiten, darf_loeschen, ordner, frei_gb, eingang, einkaufsliste, timer, handschrift, schrift, ki: {anbieter, im_haus, modell}, einstellungen}` (`schrift`: Handschrift „Kladde Hand“ abrufbar) |
 | `recipe_kladde/liste` | `text?` (Volltextsuche über Titel, Zutaten, Schritte, Notizen), `status?` (Liste; Standard `["fertig","entwurf"]`) | `{rezepte: [Kurzform]}` |
 | `recipe_kladde/rezept` | `rezept_id` | `{rezept: {…alles…, bilder: [Bild], gekocht: {anzahl, zuletzt, zuletzt_von}, hinweise_offen}}` |
 | `recipe_kladde/speichern` | `rezept_id?` (ohne: neu), `rezept` (JSON oben), `status?` (`fertig` Standard, oder `entwurf`), `bilder_neu?` `[{upload_id, art}]`, `bilder_entfernen?` `[bild_id]` | `{rezept_id}` |

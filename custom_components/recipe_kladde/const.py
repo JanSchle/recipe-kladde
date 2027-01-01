@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "recipe_kladde"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 
 PANEL_URL = "recipe_kladde"
 PANEL_ELEMENT = "recipe-kladde-panel"
@@ -27,6 +27,11 @@ OPT_EINKAUFSLISTE = "einkaufsliste"
 OPT_TIMER = "timer"
 # Notizen dieser Personen erscheinen in der Haupt-Handschrift, die anderer in der zweiten; leer = alle
 OPT_HANDSCHRIFT = "handschrift"
+# Haupt-Handschrift „Kladde Hand“: mitgeliefert im Ordner „schrift“ der Integration (eine echte Handschrift,
+# SIL OFL 1.1, siehe schrift/OFL.txt). Eine eigene Schrift gleichen Namens im Datenordner (Unterordner „schrift“)
+# hat Vorrang. Die Seite lädt sie angemeldet (fetchWithAuth → FontFace).
+SCHRIFT_DATEI = "kladde-hand.woff2"
+SCHRIFT_URL = "/api/recipe_kladde/schrift"
 # Name in der Seitenleiste und Überschrift der Seite, in den Optionen frei wählbar
 OPT_NAME = "name"
 OPT_UEBERSCHRIFT = "ueberschrift"

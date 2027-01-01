@@ -22,6 +22,7 @@ from .const import (
 )
 from . import ki as ki_modul
 from .db import Datenbank, jetzt
+from .http import schrift_pfad
 from .pruefen import RezeptFehler, bildart_pruefen, gespeicherte_geraete, rezept_bereinigen
 
 _LOGGER = logging.getLogger(__name__)
@@ -556,7 +557,8 @@ class Kochbuch:
         def _info() -> dict:
             eingang = [p for p in (self.basis / "eingang").iterdir() if p.is_file()]
             return {"ordner": str(self.basis), "frei_gb": round(shutil.disk_usage(self.basis).free / 1024**3, 1),
-                    "eingang_dateien": len(eingang)}
+                    "eingang_dateien": len(eingang),
+                    "schrift": schrift_pfad(self.basis) is not None}
         info = await self.hass.async_add_executor_job(_info)
         info["eingang"] = await self.hass.async_add_executor_job(self.db.anzahl, "eingang")
         return info
