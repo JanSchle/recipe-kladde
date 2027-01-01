@@ -1,0 +1,40 @@
+{
+  "titel": "KitchenAid Artisan 5KSM125 / 5KSM175",
+  "name": "KitchenAid Artisan",
+  "art": "kuechenmaschine",
+  "quelle": "KitchenAid Artisan Küchenmaschine, Benutzerhandbuch DE (Reihen 5KSM125–5KSM200; Händler-Kopie weitz-porzellan.de)",
+  "ruehrelemente": [
+    "Flachrührer",
+    "Flexi-Rührer",
+    "Schneebesen",
+    "Knethaken",
+    "Feingebäck-Rührer"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Spritzschutz",
+      "einsaetze": []
+    },
+    {
+      "name": "2,8 L Edelstahlschüssel",
+      "einsaetze": []
+    },
+    {
+      "name": "Schaber",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "aus (0)",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "titel": "Monsieur Cuisine Connect SKMC 1200 A1",
+  "name": "Monsieur Cuisine Connect",
+  "art": "kuechenmaschine",
+  "quelle": "SilverCrest Monsieur Cuisine Connect SKMC 1200 A1, Bedienungsanleitung IAN 290976, V1.11 12/2017 (lidl.de)",
+  "ruehrelemente": [
+    "Messereinsatz",
+    "Rühraufsatz",
+    "Spatel"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Kocheinsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "Dampfgaraufsatz, flach",
+      "einsaetze": []
+    },
+    {
+      "name": "Dampfgaraufsatz, tief",
+      "einsaetze": []
+    },
+    {
+      "name": "Messbecher",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "Turbo",
+    "Linkslauf",
+    "KNETEN",
+    "ANBRATEN",
+    "DAMPFGAREN"
+  ]
+}

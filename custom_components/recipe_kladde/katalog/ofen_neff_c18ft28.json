@@ -1,0 +1,111 @@
+{
+  "titel": "Neff Einbau-Kompakt-Dampfbackofen C18FT28.0",
+  "name": "Dampfbackofen",
+  "art": "ofen",
+  "ebenen": 3,
+  "quelle": "Neff C18FT28.0, Anleitung 9001613815 B; Ebenen 3 abgeleitet",
+  "betriebsarten": [
+    {
+      "name": "CircoTherm Heißluft",
+      "vorschlag_c": 160,
+      "min_c": 40,
+      "max_c": 200
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 50,
+      "max_c": 275
+    },
+    {
+      "name": "Thermogrillen",
+      "vorschlag_c": 200,
+      "min_c": 50,
+      "max_c": 250
+    },
+    {
+      "name": "Pizzastufe",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 275
+    },
+    {
+      "name": "Brotbackstufe",
+      "vorschlag_c": 220,
+      "min_c": 180,
+      "max_c": 240
+    },
+    {
+      "name": "Grill große Fläche",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 290
+    },
+    {
+      "name": "Grill kleine Fläche",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 290
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 50,
+      "max_c": 250
+    },
+    {
+      "name": "Sanftgaren",
+      "vorschlag_c": 90,
+      "min_c": 70,
+      "max_c": 120
+    },
+    {
+      "name": "Gärstufe",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Sous-vide",
+      "vorschlag_c": 65,
+      "min_c": 50,
+      "max_c": 95
+    },
+    {
+      "name": "Auftaustufe",
+      "vorschlag_c": 40,
+      "min_c": 30,
+      "max_c": 60
+    },
+    {
+      "name": "Geschirr vorwärmen",
+      "vorschlag_c": 50,
+      "min_c": 30,
+      "max_c": 70
+    },
+    {
+      "name": "Warmhalten",
+      "vorschlag_c": 70,
+      "min_c": 60,
+      "max_c": 100
+    },
+    {
+      "name": "Ober-/Unterhitze Eco",
+      "vorschlag_c": 180,
+      "min_c": 50,
+      "max_c": 275
+    },
+    {
+      "name": "CircoTherm Eco",
+      "vorschlag_c": 160,
+      "min_c": 40,
+      "max_c": 200
+    },
+    {
+      "name": "Regenerieren",
+      "vorschlag_c": 120,
+      "min_c": 80,
+      "max_c": 180
+    }
+  ]
+}

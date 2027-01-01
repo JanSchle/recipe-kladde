@@ -1,0 +1,29 @@
+{
+  "titel": "AEG Induktionskochfeld KID6644AB",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "AEG KID6644AB, Benutzerinformation Kochfeld 867385838-A-242024; Stufen 10–14 aus der Abschaltzeit-Tabelle abgeleitet",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "PowerBoost"
+  ]
+}

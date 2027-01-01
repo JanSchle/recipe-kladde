@@ -1,0 +1,69 @@
+{
+  "titel": "Samsung Einbaubackofen Dual Cook Flex NV7B45 (Serie 4)",
+  "name": "Backofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Samsung NV7B441/442/443/444/445/451-455, Benutzer- und Installationshandbuch DG68-01413A-06; Händler-Kopie hoeffner.de",
+  "betriebsarten": [
+    {
+      "name": "Heißluft",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Ober- / Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Oberhitze + Heißluft",
+      "vorschlag_c": 180,
+      "min_c": 40,
+      "max_c": 250
+    },
+    {
+      "name": "Unterhitze + Heißluft",
+      "vorschlag_c": 200,
+      "min_c": 40,
+      "max_c": 250
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 150,
+      "min_c": 100,
+      "max_c": 230
+    },
+    {
+      "name": "Öko-Heißluft",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Sous-Vide-Garen",
+      "vorschlag_c": 60,
+      "min_c": 50,
+      "max_c": 95
+    },
+    {
+      "name": "Großer Grill",
+      "vorschlag_c": 220,
+      "min_c": 100,
+      "max_c": 270
+    },
+    {
+      "name": "Öko-Grill",
+      "vorschlag_c": 220,
+      "min_c": 100,
+      "max_c": 270
+    },
+    {
+      "name": "Heißluftgrill",
+      "vorschlag_c": 180,
+      "min_c": 100,
+      "max_c": 250
+    }
+  ]
+}

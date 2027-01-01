@@ -1,0 +1,38 @@
+{
+  "titel": "Thermomix TM6",
+  "name": "Thermomix",
+  "art": "kuechenmaschine",
+  "quelle": "Vorwerk Thermomix TM6, Gebrauchsanleitung V 4.1 (DE AT 25340 11/19)",
+  "ruehrelemente": [
+    "Mixmesser",
+    "Rühraufsatz"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Gareinsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "Varoma",
+      "einsaetze": [
+        "Varoma Behälter",
+        "Varoma Einlegeboden"
+      ]
+    }
+  ],
+  "stufen": [
+    "Sanftrührstufe",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "Turbo",
+    "Teig kneten"
+  ]
+}

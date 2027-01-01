@@ -1,0 +1,23 @@
+{
+  "titel": "Bosch Glaskeramik-Kochfeld PKE61.AA..",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Bosch PKE61.AA.., Gebrauchs- und Montageanleitung 9002045136 A; Zonenanordnung allgemein",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "titel": "Bosch Standherd HKS79U2.0 (Backofenteil)",
+  "name": "Backofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Bosch HKS79U2.0/HKS79U220C, Gebrauchsanleitung 9001639547 H",
+  "betriebsarten": [
+    {
+      "name": "3D Heißluft",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 275
+    },
+    {
+      "name": "Heißluft Sanft",
+      "vorschlag_c": null,
+      "min_c": 125,
+      "max_c": 275
+    },
+    {
+      "name": "Pizzastufe",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 275
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 300
+    },
+    {
+      "name": "Warm halten",
+      "vorschlag_c": null,
+      "min_c": 60,
+      "max_c": 100
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 60
+    },
+    {
+      "name": "Sanftgaren",
+      "vorschlag_c": null,
+      "min_c": 70,
+      "max_c": 120
+    },
+    {
+      "name": "Grill, große Fläche",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Umluftgrillen",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 300
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": null,
+      "min_c": 30,
+      "max_c": 300
+    }
+  ]
+}

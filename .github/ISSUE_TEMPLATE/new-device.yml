@@ -1,0 +1,39 @@
+name: Add a kitchen appliance / Gerät hinzufügen
+description: Suggest a device for the catalog (oven, steam oven, hob, stand mixer, food processor) / Gerät für den Katalog vorschlagen
+title: "Device: <brand> <model>"
+labels: ["device"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! You do not need Git for this. Paste the JSON file your AI produced following
+        [docs/ai-device-analysis.md](../blob/main/docs/ai-device-analysis.md), or just give us the manual and we will build it.
+        Danke! Du brauchst kein Git: JSON nach [docs/ki-geraeteanalyse.md](../blob/main/docs/ki-geraeteanalyse.md) einfügen, oder nur die Anleitung nennen.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and exact model / Marke und genaue Modellbezeichnung
+      placeholder: "Siemens HB774G1B1"
+    validations:
+      required: true
+  - type: input
+    id: manual
+    attributes:
+      label: Link to the official manual (PDF) and its document number / Link zur offiziellen Anleitung und Dokumentnummer
+      placeholder: "https://media3.bsh-group.com/Documents/9002039065_B.pdf (9002039065 B)"
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: Device JSON (optional) / Geräte-JSON (optional)
+      description: Content of the file, see docs/add-a-device.md for the format.
+      render: json
+  - type: checkboxes
+    id: check
+    attributes:
+      label: Checks / Prüfungen
+      options:
+        - label: Values are taken from the manufacturer's manual, not from forums or memory / Werte stammen aus der Herstelleranleitung
+          required: true
+        - label: I checked the JSON with tools/check_device.py (if I wrote one) / JSON mit tools/check_device.py geprüft (falls vorhanden)

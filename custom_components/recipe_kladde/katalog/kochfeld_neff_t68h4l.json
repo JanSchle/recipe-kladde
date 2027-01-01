@@ -1,0 +1,26 @@
+{
+  "titel": "Neff N 90 Induktionskochfeld T68.H.4L.. (Twist Pad)",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Neff T68.H.4L.., Gebrauchsanleitung 9001794579 G; Zonenanordnung allgemein",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "PowerBoost",
+    "PanBoost",
+    "Warmhalten"
+  ]
+}

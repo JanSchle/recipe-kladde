@@ -97,6 +97,13 @@ TLS-Verbindungen zur KI bieten zuerst den quantensicheren Schlüsselaustausch X2
 und fallen sonst auf klassische Verfahren zurück. Mit der Einstellung *Nur quantensicher verbinden* (unter *Erweitert*)
 werden Gegenstellen ohne X25519MLKEM768 abgewiesen. Unverschlüsseltes HTTP ist nur für Adressen im eigenen Netz erlaubt.
 
+## Gerätekatalog
+
+Der Katalog führt echte Geräte (Siemens, Bosch, Neff, Miele, Gaggenau, Thermomix, KitchenAid u. a.) mit Betriebsarten,
+Stufen und Zubehör aus der Anleitung des Herstellers: [alle Geräte](docs/geraete.md).
+Dein Gerät fehlt? Nimm es für dich oder für alle auf, mit oder ohne Git: [Gerät hinzufügen](docs/geraete-hinzufuegen.md).
+Eine KI kann die Anleitung für dich lesen, [so soll sie vorgehen](docs/ki-geraeteanalyse.md). Siehe auch [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Installation
 
 ### Marketplace (HACS)

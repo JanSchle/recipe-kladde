@@ -1,0 +1,91 @@
+{
+  "titel": "Bosch OptiMUM MUM9",
+  "name": "Bosch OptiMUM",
+  "art": "kuechenmaschine",
+  "quelle": "Bosch Universal-Küchenmaschine MUM9..., Gebrauchsanleitung 8001205908 (A), media3.bosch-home.com",
+  "ruehrelemente": [
+    "Profi Flexi-Rührbesen",
+    "Profi Schlagbesen",
+    "Knethaken"
+  ],
+  "aufsaetze": [
+    {
+      "name": "MUZ9VL1 Durchlaufschnitzler",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9VLP1 Multimixer mit Zitruspresse",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9PP1 Nudelvorsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9TM1 Multi-Zerkleinerer-Set",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9HA1 Fleischwolf mit Wurstfüller- und Kebbeeinsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9FW1 Fleischwolf",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9MX1 Mixer",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9ER1 Edelstahl-Rührschüssel mit Griffen",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9KR1 Kunststoff-Rührschüssel mit Griffen",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9PP2 Nudel-Einsätze",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9SV1 Spritzgebäck-Einsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9CC1 Würfelschneider",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9PS1 Pommes frites-Scheibe",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9SC1 Profi Supercut Wendescheibe",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9RV1 Raspelaufsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "MUZ9AD1 Winkelgetriebe",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "Unterheben",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "Momentschaltung",
+    "SAHNE",
+    "EIWEISS",
+    "HEFETEIG"
+  ]
+}

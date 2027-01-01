@@ -1,0 +1,123 @@
+{
+  "titel": "Miele Kompakt-Dampfbackofen DGC 7460 HC Pro",
+  "name": "Dampfbackofen",
+  "art": "ofen",
+  "ebenen": 4,
+  "quelle": "Miele DGC 7460 HC Pro, Gebrauchs- und Montageanweisung M.-Nr. 12 198 040 / 03 (de-DE, AT)",
+  "betriebsarten": [
+    {
+      "name": "Dampfgaren",
+      "vorschlag_c": 100,
+      "min_c": 40,
+      "max_c": 100
+    },
+    {
+      "name": "Heißluft plus",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 230
+    },
+    {
+      "name": "Sous-vide",
+      "vorschlag_c": 65,
+      "min_c": 45,
+      "max_c": 90
+    },
+    {
+      "name": "Erhitzen",
+      "vorschlag_c": 130,
+      "min_c": 120,
+      "max_c": 140
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": 60,
+      "min_c": 50,
+      "max_c": 60
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 230
+    },
+    {
+      "name": "Intensivbacken",
+      "vorschlag_c": 180,
+      "min_c": 50,
+      "max_c": 230
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 200
+    },
+    {
+      "name": "Oberhitze",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 230
+    },
+    {
+      "name": "Grill groß",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Grill klein",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Umluftgrill",
+      "vorschlag_c": 200,
+      "min_c": 50,
+      "max_c": 230
+    },
+    {
+      "name": "Kuchen spezial",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 230
+    },
+    {
+      "name": "Eco-Heißluft",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 230
+    },
+    {
+      "name": "Eco-Dampfgaren",
+      "vorschlag_c": 100,
+      "min_c": 40,
+      "max_c": 100
+    },
+    {
+      "name": "Einkochen",
+      "vorschlag_c": 90,
+      "min_c": 80,
+      "max_c": 100
+    },
+    {
+      "name": "Dörren",
+      "vorschlag_c": 50,
+      "min_c": 30,
+      "max_c": 70
+    },
+    {
+      "name": "Geschirr wärmen",
+      "vorschlag_c": 50,
+      "min_c": 50,
+      "max_c": 80
+    },
+    {
+      "name": "Warmhalten",
+      "vorschlag_c": 65,
+      "min_c": 40,
+      "max_c": 100
+    }
+  ]
+}

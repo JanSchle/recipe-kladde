@@ -1,0 +1,25 @@
+{
+  "titel": "Miele Induktionskochfeld KM 75xx (z. B. KM 7564 FL)",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Miele KM 75xx/76xx, Gebrauchs- und Montageanweisung M.-Nr. 11 163 880",
+  "zonen": [
+    "vorn links",
+    "vorn rechts",
+    "hinten links",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "Booster",
+    "Warmhalten"
+  ]
+}

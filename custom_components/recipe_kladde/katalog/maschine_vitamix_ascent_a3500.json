@@ -1,0 +1,42 @@
+{
+  "titel": "Vitamix Ascent A3300 / A3500",
+  "name": "Vitamix Ascent",
+  "art": "kuechenmaschine",
+  "quelle": "Vitamix Ascent Series A3300/A3500 Owner's Manual (VM0185), 131659 Rev A 5/19, vitamix.com (englisch)",
+  "ruehrelemente": [
+    "Blade base",
+    "Tamper"
+  ],
+  "aufsaetze": [
+    {
+      "name": "64 oz. Container",
+      "einsaetze": []
+    },
+    {
+      "name": "20 ounce Cup",
+      "einsaetze": []
+    },
+    {
+      "name": "8 ounce Cup",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "Pulse",
+    "Smoothies",
+    "Frozen Desserts",
+    "Soups",
+    "Dips and Spreads",
+    "Self-Cleaning"
+  ]
+}

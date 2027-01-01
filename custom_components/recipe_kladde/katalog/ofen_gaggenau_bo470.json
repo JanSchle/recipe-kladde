@@ -1,0 +1,111 @@
+{
+  "titel": "Gaggenau Backofen BO 470/471 (Serie 400)",
+  "name": "Backofen",
+  "art": "ofen",
+  "ebenen": 4,
+  "quelle": "Gaggenau BO 470/471, BO 480/481, Anleitung 9000801328 (921220); 3 Namen nach Beschreibung",
+  "betriebsarten": [
+    {
+      "name": "Heißluft",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Eco-Heißluft",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Oberhitze + Unterhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Oberhitze mit reduzierter Unterhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Oberhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Unterhitze mit reduzierter Oberhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Heißluft + Unterhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Heißluft + reduzierte Unterhitze",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Flächengrill + Umluft",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Flächengrill",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Kompaktgrill",
+      "vorschlag_c": 220,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Backsteinfunktion",
+      "vorschlag_c": 250,
+      "min_c": 50,
+      "max_c": 300
+    },
+    {
+      "name": "Bräterfunktion",
+      "vorschlag_c": 180,
+      "min_c": 50,
+      "max_c": 220
+    },
+    {
+      "name": "Gären",
+      "vorschlag_c": 40,
+      "min_c": 30,
+      "max_c": 50
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": 40,
+      "min_c": 40,
+      "max_c": 60
+    },
+    {
+      "name": "Warmhalten",
+      "vorschlag_c": 70,
+      "min_c": 30,
+      "max_c": 120
+    }
+  ]
+}

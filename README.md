@@ -96,6 +96,13 @@ and fall back to classic key exchange otherwise. The setting *Quantum-safe conne
 servers without it. Plain HTTP is
 only accepted for addresses in your own network.
 
+## Appliance catalog
+
+The catalog lists real appliances (Siemens, Bosch, Neff, Miele, Gaggenau, Thermomix, KitchenAid and more) with the modes,
+levels and accessories from the manufacturer's manual: [all devices](docs/devices.md).
+Your appliance is missing? Add it for yourself or for everyone, with or without Git: [add a device](docs/add-a-device.md).
+An AI can read the manual for you, [here is how it should proceed](docs/ai-device-analysis.md). See also [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Installation
 
 ### Marketplace (HACS)

@@ -1,0 +1,57 @@
+{
+  "titel": "Miele Backofen H 2760-2 BP / H 2860 BP (Serie H 2xxx)",
+  "name": "Backofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Miele H 2760-2 BP, H 2765 BP, H 2850 BP, H 2860 BP, H 2860-2 BP, Gebrauchs- und Montageanweisung M.-Nr. 11 163 000 / 20 (de-DE, AT)",
+  "betriebsarten": [
+    {
+      "name": "Heißluft plus",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Intensivbacken",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 250
+    },
+    {
+      "name": "Eco-Heißluft",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Booster",
+      "vorschlag_c": 160,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 280
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Grill groß",
+      "vorschlag_c": 240,
+      "min_c": 200,
+      "max_c": 250
+    },
+    {
+      "name": "Umluftgrill",
+      "vorschlag_c": 200,
+      "min_c": 100,
+      "max_c": 250
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "titel": "Gaggenau Induktionskochfeld CI 292 (TwistPad)",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Gaggenau CI 292, Gebrauchsanleitung 9001741826 B; Zonenanordnung allgemein",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "Booster für Töpfe",
+    "Booster für Pfannen",
+    "Warmhalten"
+  ]
+}

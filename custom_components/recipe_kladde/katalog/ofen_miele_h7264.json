@@ -1,0 +1,69 @@
+{
+  "titel": "Miele Backofen H 7164 B / H 7165 B / H 7264 B (Serie H 7xxx)",
+  "name": "Backofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Miele H 7164 B, H 7165 B, H 7264 B, Gebrauchs- und Montageanweisung M.-Nr. 11 177 741 / 01 (de-DE, AT)",
+  "betriebsarten": [
+    {
+      "name": "Heißluft plus",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 280
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 280
+    },
+    {
+      "name": "Bratautomatik",
+      "vorschlag_c": 160,
+      "min_c": 100,
+      "max_c": 230
+    },
+    {
+      "name": "Intensivbacken",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 250
+    },
+    {
+      "name": "Grill groß",
+      "vorschlag_c": 240,
+      "min_c": 200,
+      "max_c": 300
+    },
+    {
+      "name": "Umluftgrill",
+      "vorschlag_c": 200,
+      "min_c": 100,
+      "max_c": 260
+    },
+    {
+      "name": "Klimagaren",
+      "vorschlag_c": 160,
+      "min_c": 130,
+      "max_c": 250
+    },
+    {
+      "name": "Eco-Heißluft",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": 25,
+      "min_c": 25,
+      "max_c": 50
+    }
+  ]
+}

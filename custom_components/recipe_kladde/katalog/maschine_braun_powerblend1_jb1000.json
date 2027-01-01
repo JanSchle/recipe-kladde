@@ -1,0 +1,30 @@
+{
+  "titel": "Braun PowerBlend 1 (JB 1000/1050/1051)",
+  "name": "Braun PowerBlend 1",
+  "art": "kuechenmaschine",
+  "quelle": "Braun PowerBlend 1 JB 1000/1050/1051 (Typ JB101AI), Gebrauchsanleitung 5722310505/12.21 (dls.delonghigroup.com)",
+  "ruehrelemente": [
+    "Messereinheit",
+    "Mixbehälter (Glas)",
+    "Mixbehälter (Kunststoff)"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Smoothie2Go-Aufsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "Zerkleinerer-Aufsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "Mühlen-Aufsatz",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "I",
+    "II",
+    "Puls"
+  ]
+}

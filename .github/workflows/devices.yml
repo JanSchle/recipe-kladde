@@ -1,0 +1,26 @@
+name: Check device files
+
+on:
+  pull_request:
+    paths:
+      - "custom_components/recipe_kladde/katalog/**"
+      - "custom_components/recipe_kladde/geraete.py"
+      - "tools/check_device.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  devices:
+    name: Validate device catalog files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Check every file in katalog/
+        run: python3 tools/check_device.py

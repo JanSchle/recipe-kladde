@@ -1,0 +1,25 @@
+{
+  "titel": "Miele Induktionskochfeld mit Dunstabzug KMDA 7473-1",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Miele KMDA 7473-1 FL/FR, Gebrauchs- und Montageanweisung M.-Nr. 12 953 790",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "Booster",
+    "Warmhalten"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "titel": "Miele Kompakt-Dampfbackofen DGC 7250 / DGC 7150 / DGC 7151",
+  "name": "Dampfbackofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Miele DGC 7250, DGC 7150, DGC 7151, Gebrauchs- und Montageanweisung M.-Nr. 12 821 820 / 00 (de-DE, AT)",
+  "betriebsarten": [
+    {
+      "name": "Heißluft plus",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Dampfgaren",
+      "vorschlag_c": 100,
+      "min_c": 70,
+      "max_c": 100
+    },
+    {
+      "name": "Bratautomatik",
+      "vorschlag_c": 160,
+      "min_c": 100,
+      "max_c": 230
+    },
+    {
+      "name": "Intensivbacken",
+      "vorschlag_c": 170,
+      "min_c": 50,
+      "max_c": 250
+    },
+    {
+      "name": "Grill groß",
+      "vorschlag_c": 240,
+      "min_c": 200,
+      "max_c": 250
+    },
+    {
+      "name": "Umluftgrill",
+      "vorschlag_c": 200,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Klimagaren",
+      "vorschlag_c": 160,
+      "min_c": 130,
+      "max_c": 250
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Eco-Heißluft",
+      "vorschlag_c": 190,
+      "min_c": 100,
+      "max_c": 250
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": 25,
+      "min_c": 25,
+      "max_c": 50
+    }
+  ]
+}

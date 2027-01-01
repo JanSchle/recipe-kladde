@@ -1,0 +1,20 @@
+{
+  "titel": "Samsung Glaskeramik-Kochfeld NZ64R3525CK (Strahlheizkörper)",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Samsung NZ64R3525CK/EG, Bedienungs- & Installationsanleitung; Zonenanordnung allgemein; Händler-Kopie hoeffner.de, ohne Dokumentnummer",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

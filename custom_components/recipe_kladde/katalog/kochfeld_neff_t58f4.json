@@ -1,0 +1,26 @@
+{
+  "titel": "Neff N 70 Induktionskochfeld T58..F4.. (Twist Pad)",
+  "name": "Kochfeld",
+  "art": "kochfeld",
+  "quelle": "Neff T58..F4.., Gebrauchsanleitung 9001764253 J; Zonenanordnung allgemein",
+  "zonen": [
+    "vorn links",
+    "hinten links",
+    "vorn rechts",
+    "hinten rechts"
+  ],
+  "stufen": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "PowerBoost",
+    "PanBoost",
+    "Warmhalten"
+  ]
+}

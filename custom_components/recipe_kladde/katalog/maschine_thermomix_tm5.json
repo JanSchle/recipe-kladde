@@ -1,0 +1,44 @@
+{
+  "titel": "Thermomix TM5",
+  "name": "Thermomix TM5",
+  "art": "kuechenmaschine",
+  "quelle": "Vorwerk Thermomix TM5, Gebrauchsanleitung ID 20646 DE V4 (vorwerk.ch)",
+  "ruehrelemente": [
+    "Mixmesser",
+    "Rühraufsatz (Schmetterling)"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Gareinsatz",
+      "einsaetze": []
+    },
+    {
+      "name": "Spatel mit Sicherheitskragen",
+      "einsaetze": []
+    },
+    {
+      "name": "Varoma",
+      "einsaetze": [
+        "Varoma-Behälter",
+        "Varoma-Einlegeboden",
+        "Varoma-Deckel"
+      ]
+    }
+  ],
+  "stufen": [
+    "Sanftrührstufe",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "Turbo",
+    "Teig-Modus",
+    "Linkslauf"
+  ]
+}

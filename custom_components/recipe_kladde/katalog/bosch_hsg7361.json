@@ -1,0 +1,111 @@
+{
+  "titel": "Bosch Einbau-Dampfbackofen HSG7361.1 (Serie 8)",
+  "name": "Dampfbackofen",
+  "art": "ofen",
+  "ebenen": 5,
+  "quelle": "Bosch HSG7361.1, Anleitung 9001682161 H",
+  "betriebsarten": [
+    {
+      "name": "4D Heißluft",
+      "vorschlag_c": 160,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Sanfte Heißluft",
+      "vorschlag_c": 170,
+      "min_c": 125,
+      "max_c": 250
+    },
+    {
+      "name": "Air Fry",
+      "vorschlag_c": 200,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Sanfte Ober-/Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 150,
+      "max_c": 250
+    },
+    {
+      "name": "Umluftgrillen",
+      "vorschlag_c": 200,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Grill, große Fläche",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Grill, kleine Fläche",
+      "vorschlag_c": null,
+      "min_c": null,
+      "max_c": null
+    },
+    {
+      "name": "Pizzastufe",
+      "vorschlag_c": 200,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Sanftgaren",
+      "vorschlag_c": 90,
+      "min_c": 70,
+      "max_c": 120
+    },
+    {
+      "name": "Unterhitze",
+      "vorschlag_c": 180,
+      "min_c": 30,
+      "max_c": 250
+    },
+    {
+      "name": "Warmhalten",
+      "vorschlag_c": 70,
+      "min_c": 50,
+      "max_c": 100
+    },
+    {
+      "name": "Geschirr vorwärmen",
+      "vorschlag_c": 50,
+      "min_c": 30,
+      "max_c": 90
+    },
+    {
+      "name": "Auftauen",
+      "vorschlag_c": 40,
+      "min_c": 30,
+      "max_c": 60
+    },
+    {
+      "name": "Regenerieren",
+      "vorschlag_c": 120,
+      "min_c": 80,
+      "max_c": 180
+    },
+    {
+      "name": "Dämpfen Plus",
+      "vorschlag_c": 100,
+      "min_c": 30,
+      "max_c": 120
+    },
+    {
+      "name": "Teig gehen lassen",
+      "vorschlag_c": 40,
+      "min_c": 30,
+      "max_c": 50
+    }
+  ]
+}

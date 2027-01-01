@@ -1,0 +1,29 @@
+{
+  "titel": "Kenwood kMix (KMX-Serie)",
+  "name": "Kenwood kMix",
+  "art": "kuechenmaschine",
+  "quelle": "Kenwood KMX series, Bedienungsanleitung (Abschnitt Deutsch, S. 24–31; Händler-Kopie lidl.de)",
+  "ruehrelemente": [
+    "K-Haken",
+    "Schneebesen",
+    "Knethaken"
+  ],
+  "aufsaetze": [
+    {
+      "name": "Spritzschutz",
+      "einsaetze": []
+    },
+    {
+      "name": "Spatel",
+      "einsaetze": []
+    }
+  ],
+  "stufen": [
+    "Min",
+    "1",
+    "2",
+    "4",
+    "Max",
+    "Mischen"
+  ]
+}

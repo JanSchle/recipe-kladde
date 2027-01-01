@@ -49,6 +49,62 @@ OFEN_MIELE_DO6860 = {
     "Niedertemperaturgaren": (100, 80, 120),
 }
 
+# BSH-Backöfen: Name und Temperaturbereich wörtlich aus „5.1 Heizarten“ bzw. „4.5 Heizarten“ der jeweiligen
+# Gebrauchs- und Montageanleitung (Download 01.01.2027 von media3.bsh-group.com bzw. media3.neff-international.com).
+# Die Vorschlagstemperaturen (erste Zahl) sind übliche Werte und stehen nicht in der Anleitung. Grill, große/kleine
+# Fläche haben bei Siemens/Bosch nur Grillstufen 1–3 (schwach/mittel/stark) und daher keine Temperatur.
+# Siemens HB774G1.1, Anleitung 9002039065 B (5 Einschubhöhen).
+OFEN_SIEMENS_HB774G1 = {
+    "3D Heißluft": (160, 30, 275),
+    "Ober-/Unterhitze": (180, 30, 300),
+    "Heißluft Sanft": (170, 125, 250),
+    "Ober-/Unterhitze Sanft": (180, 150, 250),
+    "Umluftgrillen": (200, 30, 300),
+    "Grill, große Fläche": (None, None, None),
+    "Grill, kleine Fläche": (None, None, None),
+    "Pizzastufe": (200, 30, 275),
+    "coolStart-Funktion": (200, 30, 275),
+    "Sanftgaren": (90, 70, 120),
+    "Unterhitze": (180, 30, 250),
+    "Warmhalten": (70, 50, 100),
+    "Geschirr vorwärmen": (50, 30, 90),
+    "Air Fry": (200, 30, 300),
+}
+
+# Bosch HBG774K.1F, Anleitung 9001938561 B (5 Einschubhöhen).
+OFEN_BOSCH_HBG774K = {
+    "3D Heißluft": (160, 30, 275),
+    "Ober-/Unterhitze": (180, 30, 300),
+    "Sanfte Heißluft": (170, 125, 250),
+    "Air Fry": (200, 30, 300),
+    "Sanfte Ober-/Unterhitze": (180, 150, 250),
+    "Umluftgrillen": (200, 30, 300),
+    "Grill, große Fläche": (None, None, None),
+    "Grill, kleine Fläche": (None, None, None),
+    "Pizzastufe": (200, 30, 275),
+    "Sanftgaren": (90, 70, 120),
+    "Auftauen": (40, 30, 60),
+    "Unterhitze": (180, 30, 250),
+    "Warmhalten": (70, 50, 100),
+    "Geschirr vorwärmen": (50, 30, 90),
+}
+
+# Neff B57CR22.0 (Slide&Hide), Anleitung 9001612390 D (4 Einschubhöhen).
+OFEN_NEFF_B57CR22 = {
+    "CircoTherm Heißluft": (160, 40, 200),
+    "Ober-/Unterhitze": (180, 50, 275),
+    "Thermogrillen": (200, 50, 250),
+    "Pizzastufe": (200, 50, 275),
+    "Brotbackstufe": (220, 180, 240),
+    "Grill große Fläche": (240, 50, 290),
+    "Grill kleine Fläche": (240, 50, 290),
+    "Unterhitze": (180, 50, 250),
+    "Sanftgaren": (90, 70, 120),
+    "Gärstufe": (40, 35, 55),
+    "Ober-/Unterhitze Eco": (180, 50, 275),
+    "CircoTherm Eco": (160, 40, 200),
+}
+
 DAMPF_ALLGEMEIN = {
     "Dampfgaren": (100, 40, 100),
     "Erhitzen": (100, 80, 100),
@@ -89,6 +145,18 @@ VORLAGEN: dict[str, dict[str, Any]] = {
         "titel": "Miele Dialoggarer DO 6860", "name": "Dialoggarer", "art": "ofen", "ebenen": 4,
         "betriebsarten": OFEN_MIELE_DO6860, "quelle": "Miele DO 6860, Gebrauchsanweisung",
     },
+    "siemens_hb774g1": {
+        "titel": "Siemens Einbaubackofen HB774G1.1 (iQ700)", "name": "Backofen", "art": "ofen", "ebenen": 5,
+        "betriebsarten": OFEN_SIEMENS_HB774G1, "quelle": "Siemens HB774G1.1, Anleitung 9002039065 B",
+    },
+    "bosch_hbg774k1f": {
+        "titel": "Bosch Einbaubackofen HBG774K.1F", "name": "Backofen", "art": "ofen", "ebenen": 5,
+        "betriebsarten": OFEN_BOSCH_HBG774K, "quelle": "Bosch HBG774K.1F, Anleitung 9001938561 B",
+    },
+    "neff_b57cr22": {
+        "titel": "Neff Einbaubackofen B57CR22.0", "name": "Backofen", "art": "ofen", "ebenen": 4,
+        "betriebsarten": OFEN_NEFF_B57CR22, "quelle": "Neff B57CR22.0, Anleitung 9001612390 D",
+    },
     "dampfgarer": {
         "titel": "Dampfgarer (allgemein)", "name": "Dampfgarer", "art": "dampf", "ebenen": 3,
         "betriebsarten": DAMPF_ALLGEMEIN, "quelle": "übliche Betriebsarten eines Dampfgarers",
@@ -125,7 +193,37 @@ VORLAGEN: dict[str, dict[str, Any]] = {
         ],
         "stufen": STUFEN_KUECHENMASCHINE,
     },
+    # Bosch MUM5 (MUM5..7.): Gebrauchsanleitung 8001109363 A, „Teile und Bedienelemente“ (Drehschalter 1–7 und
+    # Momentschaltung) und „Zubehör“. Bei MUM5..4. reicht der Drehschalter nur bis 4.
+    "bosch_mum5": {
+        "titel": "Bosch Universal-Küchenmaschine MUM5 (MUM5..7.)", "name": "MUM5", "art": "kuechenmaschine",
+        "ruehrelemente": ["Rührbesen", "Schlagbesen", "Knethaken", "Profi Flexi-Rührbesen", "Profi Schlagbesen"],
+        "aufsaetze": [
+            {"name": "Durchlaufschnitzler MUZ5DS1", "einsaetze": [
+                "Schneidwendescheibe (dick / dünn)", "Raspelwendescheibe (grob / fein)", "Reibscheibe mittelfein",
+                "Reibscheibe grob", "Asia-Gemüse-Scheibe", "Pommes-Frites-Scheibe", "Kartoffelpuffer-Rösti-Scheibe",
+            ]},
+            {"name": "Würfelschneider MUZ5CC2", "einsaetze": []},
+            {"name": "Multimixer MUZ5MM1", "einsaetze": []},
+            {"name": "Mixer-Aufsatz", "einsaetze": []},
+            {"name": "Multi-Zerkleinerer MUZ45XCG1", "einsaetze": []},
+            {"name": "Zitruspresse MUZ5ZP1", "einsaetze": []},
+            {"name": "Fleischwolf MUZ5FW1", "einsaetze": [
+                "Lochscheibe fein (3 mm)", "Lochscheibe mittel (5 mm)", "Lochscheibe grob (6 mm)",
+            ]},
+            {"name": "Nudelvorsatz", "einsaetze": []},
+        ],
+        "stufen": ["1", "2", "3", "4", "5", "6", "7", "Momentschaltung"],
+        "quelle": "Bosch MUM5, Gebrauchsanleitung 8001109363 A",
+    },
     "herd": {"titel": "Herd (ohne Stufen)", "name": "Herd", "art": "herd"},
+    # Bosch PIF...F... (u. a. PIF64RBB5E): Gebrauchsanleitung 9001725963 A: Leistungsstufen 1–9 und PowerBoost.
+    "bosch_pif": {
+        "titel": "Bosch Induktionskochfeld PIF...F... (z. B. PIF64RBB5E)", "name": "Kochfeld", "art": "kochfeld",
+        "zonen": ["vorn links", "vorn rechts", "hinten links", "hinten rechts"],
+        "stufen": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "PowerBoost"],
+        "quelle": "Bosch PIF...F..., Gebrauchsanleitung 9001725963 A",
+    },
     "kochfeld": {
         "titel": "Induktionskochfeld (allgemein)", "name": "Kochfeld", "art": "kochfeld",
         "zonen": ["vorn links", "vorn rechts", "hinten links", "hinten rechts"],
@@ -167,6 +265,40 @@ ENGLISCH = {
     "M Chef + Umluftgrill": "M Chef + Fan grill", "Dörren": "Drying", "Geschirr wärmen": "Warm crockery",
     "Hefeteig gehen lassen": "Prove dough", "Niedertemperaturgaren": "Low temperature cooking",
     "Miele DO 6860, Gebrauchsanweisung": "Miele DO 6860, operating instructions",
+    # Siemens, Bosch, Neff (Bezeichnungen der englischen BSH-Anleitungen nicht abgeglichen)
+    "Siemens Einbaubackofen HB774G1.1 (iQ700)": "Siemens built-in oven HB774G1.1 (iQ700)",
+    "Bosch Einbaubackofen HBG774K.1F": "Bosch built-in oven HBG774K.1F",
+    "Neff Einbaubackofen B57CR22.0": "Neff built-in oven B57CR22.0",
+    "Siemens HB774G1.1, Anleitung 9002039065 B": "Siemens HB774G1.1, instructions 9002039065 B",
+    "Bosch HBG774K.1F, Anleitung 9001938561 B": "Bosch HBG774K.1F, instructions 9001938561 B",
+    "Neff B57CR22.0, Anleitung 9001612390 D": "Neff B57CR22.0, instructions 9001612390 D",
+    "3D Heißluft": "3D hot air", "Heißluft Sanft": "Gentle hot air", "Sanfte Heißluft": "Gentle hot air",
+    "Ober-/Unterhitze Sanft": "Gentle top/bottom heat", "Sanfte Ober-/Unterhitze": "Gentle top/bottom heat",
+    "Umluftgrillen": "Hot-air grilling", "Grill, große Fläche": "Grill, large area",
+    "Grill, kleine Fläche": "Grill, small area", "coolStart-Funktion": "coolStart function",
+    "Sanftgaren": "Slow cooking", "Geschirr vorwärmen": "Warm plates", "Air Fry": "Air fry",
+    "CircoTherm Heißluft": "CircoTherm hot air", "Thermogrillen": "Thermo grilling",
+    "Brotbackstufe": "Bread baking setting", "Grill große Fläche": "Grill, large area",
+    "Grill kleine Fläche": "Grill, small area", "Gärstufe": "Proving setting",
+    "Ober-/Unterhitze Eco": "Top/bottom heat Eco", "CircoTherm Eco": "CircoTherm Eco",
+    # Bosch MUM5 und Induktionskochfeld
+    "Bosch Universal-Küchenmaschine MUM5 (MUM5..7.)": "Bosch MUM5 stand mixer (MUM5..7.)",
+    "Bosch MUM5, Gebrauchsanleitung 8001109363 A": "Bosch MUM5, instructions 8001109363 A",
+    "Rührbesen": "Beater", "Schlagbesen": "Whisk", "Profi Flexi-Rührbesen": "Pro flexible beater",
+    "Profi Schlagbesen": "Pro whisk", "Momentschaltung": "Momentary switch",
+    "Durchlaufschnitzler MUZ5DS1": "Continuous slicer MUZ5DS1",
+    "Schneidwendescheibe (dick / dünn)": "Reversible slicing disc (thick / thin)",
+    "Raspelwendescheibe (grob / fein)": "Reversible shredding disc (coarse / fine)",
+    "Reibscheibe mittelfein": "Medium grating disc", "Reibscheibe grob": "Coarse grating disc",
+    "Asia-Gemüse-Scheibe": "Asian vegetable disc", "Pommes-Frites-Scheibe": "French fries disc",
+    "Kartoffelpuffer-Rösti-Scheibe": "Potato pancake / rösti disc", "Würfelschneider MUZ5CC2": "Dicing attachment MUZ5CC2",
+    "Multimixer MUZ5MM1": "Multi mixer MUZ5MM1", "Mixer-Aufsatz": "Blender attachment",
+    "Multi-Zerkleinerer MUZ45XCG1": "Multi chopper MUZ45XCG1", "Zitruspresse MUZ5ZP1": "Citrus press MUZ5ZP1",
+    "Fleischwolf MUZ5FW1": "Meat grinder MUZ5FW1", "Lochscheibe fein (3 mm)": "Fine disc (3 mm)",
+    "Lochscheibe mittel (5 mm)": "Medium disc (5 mm)", "Lochscheibe grob (6 mm)": "Coarse disc (6 mm)",
+    "Nudelvorsatz": "Pasta attachment",
+    "Bosch Induktionskochfeld PIF...F... (z. B. PIF64RBB5E)": "Bosch induction hob PIF...F... (e.g. PIF64RBB5E)",
+    "Bosch PIF...F..., Gebrauchsanleitung 9001725963 A": "Bosch PIF...F..., instructions 9001725963 A",
     # Dampfgarer
     "Dampfgarer (allgemein)": "Steam oven (generic)", "Dampfgarer": "Steam oven",
     "Miele Dampfgarer DG 7140 / DG 7240 / DG 6600": "Miele steam oven DG 7140 / DG 7240 / DG 6600",
@@ -471,3 +603,51 @@ def finden(geraete: list[dict], name: str | None) -> dict | None:
         if g["name"] == name:
             return g
     return None
+
+
+# --- Katalog-Dateien -------------------------------------------------------------------------------------
+# Weitere Geräte liegen als je eine JSON-Datei in katalog/ (Schlüssel = Dateiname ohne .json). Das Format ist
+# das der eigenen Vorlagen (siehe vorlage_pruefen und docs/geraete-hinzufuegen.md). Fehlerhafte Dateien werden
+# übersprungen und stehen in KATALOG_FEHLER; eingebaute Vorlagen haben Vorrang vor gleichnamigen Dateien.
+import json
+import re
+from pathlib import Path
+
+KATALOG_ORDNER = Path(__file__).parent / "katalog"
+KATALOG_FEHLER: dict[str, str] = {}
+_SCHLUESSEL = re.compile(r"^[a-z0-9][a-z0-9_]{1,60}$")
+
+
+def katalog_datei_pruefen(pfad: Path) -> dict:
+    """Liest und prüft eine Katalog-Datei; wirft VorlagenFehler (auch bei ungültigem JSON oder Dateinamen)."""
+    if not _SCHLUESSEL.match(pfad.stem):
+        raise VorlagenFehler("Dateiname: nur a–z, 0–9 und _ (z. B. hersteller_modell.json).")
+    try:
+        roh = json.loads(pfad.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as err:
+        raise VorlagenFehler(f"JSON nicht lesbar: {err}") from err
+    v = vorlage_pruefen(roh)
+    if v["quelle"] == "eigene Angaben":
+        raise VorlagenFehler("Quelle fehlt: Anleitung mit Dokumentnummer angeben.")
+    v.pop("eigen", None)
+    v["katalog"] = True
+    return v
+
+
+def _katalog_einlesen(ordner: Path = KATALOG_ORDNER) -> None:
+    if not ordner.is_dir():
+        return
+    for pfad in sorted(ordner.glob("*.json")):
+        if pfad.stem in VORLAGEN and not VORLAGEN[pfad.stem].get("katalog"):
+            KATALOG_FEHLER[pfad.name] = "Schlüssel schon durch eine eingebaute Vorlage belegt."
+            continue
+        try:
+            v = _vorlage_laden(katalog_datei_pruefen(pfad))
+        except VorlagenFehler as err:
+            KATALOG_FEHLER[pfad.name] = str(err)
+            continue
+        VORLAGEN[pfad.stem] = v
+        VORLAGEN_EN[pfad.stem] = _vorlage_en(v)
+
+
+_katalog_einlesen()
