@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "recipe_kladde"
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 
 PANEL_URL = "recipe_kladde"
 PANEL_ELEMENT = "recipe-kladde-panel"

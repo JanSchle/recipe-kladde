@@ -531,8 +531,23 @@ function gruss(name) {
   return name ? `${zeit}, ${name}` : zeit;
 }
 
+// Verbindung zu Home Assistant weg (home-assistant-js-websocket: 1 = kann nicht verbinden, 3 = Verbindung verloren)
+function verbindungWeg(err) {
+  if (err === 1 || err === 3) return true;
+  if (!err || typeof err !== "object") return false;
+  const code = err.code != null ? err.code : err.error && err.error.code;
+  if (code === 1 || code === 3) return true;
+  const text = err.message || (err.error && err.error.message) || "";
+  return /connection lost|failed to fetch|networkerror/i.test(String(text));
+}
+
+function warten(ms) {
+  return new Promise((ok) => setTimeout(ok, ms));
+}
+
 function fehlerText(err) {
   if (!err) return t("Unbekannter Fehler.");
+  if (verbindungWeg(err)) return t("Keine Verbindung zu Home Assistant.");
   if (typeof err === "string") return err;
   return err.message || (err.error && err.error.message) || err.code || t("Unbekannter Fehler.");
 }
@@ -1042,6 +1057,8 @@ const EN = {
   "Guten Tag": "Good afternoon",
   "Guten Abend": "Good evening",
   "Unbekannter Fehler.": "Unknown error.",
+  "Keine Verbindung zu Home Assistant.": "No connection to Home Assistant.",
+  "Die Seite lädt von selbst neu, sobald die Verbindung wieder steht.": "The page reloads by itself once the connection is back.",
   "{m} Min.": "{m} min",
   "{h} Std. {m} Min.": "{h} h {m} min",
   "{h} Std.": "{h} h",
@@ -1336,6 +1353,9 @@ class KochbuchPanel extends HTMLElement {
     this._status = null;
     this._statusVersprechen = null;
     this._aktKey = null;
+    this._geladenUm = 0;
+    this._wartetAufVerbindung = false;
+    this._sichtbar = () => this._frischPruefen();
     this._ladeNr = 0;
     this._filter = "alle";
     this._suchtext = "";
@@ -1353,6 +1373,7 @@ class KochbuchPanel extends HTMLElement {
 
   set hass(hass) {
     const erster = !this._hass;
+    const warWeg = !erster && this._hass.connected === false;
     this._hass = hass;
     const sp = spracheAus(hass);
     const gewechselt = sp.sprache !== SPRACHE || sp.gebiet !== GEBIET_EN;
@@ -1367,6 +1388,10 @@ class KochbuchPanel extends HTMLElement {
       this._routeAnwenden();
     }
     if (this._koch) this._timerAktualisieren();
+    if (warWeg && hass.connected !== false && this._wartetAufVerbindung) {
+      this._wartetAufVerbindung = false;
+      this._routeAnwenden(true);
+    }
   }
 
   get hass() {
@@ -1390,9 +1415,17 @@ class KochbuchPanel extends HTMLElement {
   connectedCallback() {
     // HA hängt die Seite beim Wechsel zwischen Seiten ab und wieder an: Kochmodus-Hilfen neu anfordern.
     if (this._koch) this._kochAktiv(true);
+    // Bildadressen sind 1 Stunde signiert: offene Seite regelmäßig auffrischen (Wandtablet).
+    clearInterval(this._frischTakt);
+    this._frischTakt = setInterval(() => this._frischPruefen(), 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", this._sichtbar);
+    this._frischPruefen();
   }
 
   disconnectedCallback() {
+    clearInterval(this._frischTakt);
+    clearTimeout(this._wiederTimer);
+    document.removeEventListener("visibilitychange", this._sichtbar);
     clearTimeout(this._suchTimer);
     clearTimeout(this._meldungTimer);
     this._kochAktiv(false);
@@ -1438,6 +1471,9 @@ class KochbuchPanel extends HTMLElement {
     this._ueberschriftSetzen();
     const root = this.shadowRoot;
     root.addEventListener("click", (e) => this._klick(e));
+    root.addEventListener("error", (e) => {
+      if (e.target && e.target.tagName === "IMG") this._frischPruefen(true);
+    }, true);
     root.addEventListener("input", (e) => this._eingabe(e));
     root.addEventListener("change", (e) => this._aenderung(e));
     root.addEventListener("keydown", (e) => {
@@ -1482,8 +1518,40 @@ class KochbuchPanel extends HTMLElement {
 
   // ---------------- Daten
 
-  _ws(nachricht) {
-    return this._hass.callWS(nachricht);
+  // Wartet, bis Home Assistant wieder verbunden ist (höchstens 30 s), und schickt dann.
+  // Nur Lesebefehle werden nach einer verlorenen Verbindung wiederholt; Schreibbefehle nicht,
+  // weil sie schon angekommen sein können.
+  async _ws(nachricht) {
+    const lesen = ["recipe_kladde/status", "recipe_kladde/liste", "recipe_kladde/rezept"].includes(nachricht.type);
+    for (let versuch = 1; ; versuch++) {
+      await this._verbindungAbwarten();
+      try {
+        return await this._hass.callWS(nachricht);
+      } catch (err) {
+        if (!lesen || !verbindungWeg(err) || versuch >= 3) throw err;
+        await warten(1000 * versuch);
+      }
+    }
+  }
+
+  async _verbindungAbwarten(max = 30000) {
+    const ende = Date.now() + max;
+    while (this._hass && this._hass.connected === false && Date.now() < ende) await warten(500);
+  }
+
+  // Ansicht neu laden, wenn ihre Bildadressen bald ablaufen (signiert für 1 Stunde).
+  // Nur lesende Ansichten, nie Editor oder Kochmodus, und nicht bei offenem Dialog.
+  _frischPruefen(bildFehler = false) {
+    if (!this._gerendert || !this._hass || document.hidden || this._schichtOffen) return;
+    if (!this._geladenUm) return;
+    const alter = Date.now() - this._geladenUm;
+    if (alter < (bildFehler ? 10 : 50) * 60 * 1000) return;
+    const w = this._weg();
+    if (!["uebersicht", "rezept", "eingang", "papierkorb"].includes(w.ansicht)) return;
+    const feld = this.shadowRoot.querySelector(".suche input");
+    if (feld && this.shadowRoot.activeElement === feld) return;
+    this._scrollHalten = window.scrollY;
+    this._routeAnwenden(true);
   }
 
   // Überschrift aus den Optionen der Integration (Einstellungen → Kochbuch → Konfigurieren).
@@ -1576,8 +1644,15 @@ class KochbuchPanel extends HTMLElement {
     if (w.ansicht !== "editor") this._form = null;
     if (w.ansicht !== "kochen") this._kochmodusVerlassen();
     this.toggleAttribute("kochmodus", w.ansicht === "kochen");
-    ziel.innerHTML = `<div class="laden">${esc(t("Einen Moment …"))}</div>`;
-    try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
+    const halten = this._scrollHalten;
+    this._scrollHalten = null;
+    this._geladenUm = 0;
+    this._wartetAufVerbindung = false;
+    clearTimeout(this._wiederTimer);
+    if (halten == null) {
+      ziel.innerHTML = `<div class="laden">${esc(t("Einen Moment …"))}</div>`;
+      try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
+    }
     try {
       await this._statusBereit();
       if (nr !== this._ladeNr) return;
@@ -1589,11 +1664,22 @@ class KochbuchPanel extends HTMLElement {
       else if (w.ansicht === "kochen") await this._zeigeKochmodus(w, nr, ziel);
       else ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>${esc(t("Diese Seite gibt es nicht"))}</h2>
         <p class="ruhig">${esc(t("Vielleicht ein alter Link."))} <a href="${BASIS}" data-weg="${BASIS}">${esc(t("Zur Übersicht"))}</a></p></section>`;
+      if (nr !== this._ladeNr) return;
+      this._geladenUm = Date.now();
+      if (halten != null) try { window.scrollTo(0, halten); } catch (e) { /* egal */ }
     } catch (err) {
       if (nr !== this._ladeNr) return;
       this.toggleAttribute("kochmodus", false);
+      const weg = verbindungWeg(err);
+      if (weg) {
+        // Sobald HA wieder verbunden ist, lädt „set hass“ neu; sonst in 5 s selbst noch einmal.
+        this._wartetAufVerbindung = true;
+        this._wiederTimer = setTimeout(() => {
+          if (nr === this._ladeNr && this._hass && this._hass.connected !== false) this._routeAnwenden(true);
+        }, 5000);
+      }
       ziel.innerHTML = this._pfad() + `<section class="kladdenblatt frei"><h2>${esc(t("Das hat nicht geklappt"))}</h2>
-        <div class="fehler-hinweis">${esc(fehlerText(err))}</div>
+        <div class="fehler-hinweis">${esc(fehlerText(err))}${weg ? " " + esc(t("Die Seite lädt von selbst neu, sobald die Verbindung wieder steht.")) : ""}</div>
         <div class="knoepfe"><button class="knopf leise" data-aktion="neu-laden">${esc(t("Noch einmal versuchen"))}</button></div></section>`;
     }
   }
